@@ -212,12 +212,19 @@ ggplot(data, aes(x = Year.Built, y = price)) +
        x = "Year built", y = "House price") +
   theme_minimal()
 ```
-- Year built: r = `r round(cor_built, 2)`
-- Year of last remodel: r = `r round(cor_remod, 2)`
 ]
 
 .pull-right[
-```{r price-remodelled, out.width = "100%", fig.width = 5}
+- Year built: r = `r round(cor_built, 2)`
+- Year of last remodel: r = `r round(cor_remod, 2)`
+- Both age variables have weaker links to price than area
+]
+
+---
+
+# Remodelled vs not remodelled
+
+```{r price-remodelled, out.width = "70%", fig.width = 7}
 ggplot(data, aes(x = If.Remodelled, y = price)) +
   geom_boxplot(fill = "darkmagenta", alpha = 0.6) +
   scale_y_continuous(labels = scales::dollar) +
@@ -225,15 +232,14 @@ ggplot(data, aes(x = If.Remodelled, y = price)) +
        x = "Has the house been remodelled?", y = "House price") +
   theme_minimal()
 ```
-- Both age variables have weaker links to price than area
-]
+
+Compare the middle line of each box (the median) to see the difference between the two groups.
 
 ---
 
 # Do more bedrooms mean a higher price?
 
-.pull-left[
-```{r price-bedrooms, out.width = "100%", fig.width = 5}
+```{r price-bedrooms, out.width = "70%", fig.width = 7}
 ggplot(data, aes(x = factor(bedrooms), y = price)) +
   geom_boxplot(fill = "yellow", colour = "red", alpha = 0.5) +
   scale_y_continuous(labels = scales::dollar) +
@@ -241,15 +247,16 @@ ggplot(data, aes(x = factor(bedrooms), y = price)) +
        x = "Number of bedrooms", y = "House price") +
   theme_minimal()
 ```
-]
 
-.pull-right[
+---
+
+# What the bedroom result means
+
 - Price barely rises with bedrooms: **r = `r round(cor_bed, 2)`**, a weak positive link
 
 - But bedrooms and living area move together (r = `r round(cor_area_bed, 2)`): houses with more bedrooms tend to be bigger
 
 - So some of the "bedroom effect" is really a size effect. This matters for the model later.
-]
 
 ---
 
