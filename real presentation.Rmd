@@ -129,7 +129,7 @@ We looked at:
 
 # The data
 
-- Ames Housing data: **`r format(nrow(data), big.mark = ",")` house sales** in Ames, Iowa (`r min(data$Yr.Sold)` to `r max(data$Yr.Sold)`), after removing rows with missing values
+- Ames Housing data: **2,928 house sales** in Ames, Iowa from 2006 to 2010, after removing rows with missing values (NA).
 
 - **Response:** `price`, the sale price in US dollars
 
@@ -165,14 +165,42 @@ ggplot(data, aes(x = price)) +
 ]
 
 .pull-right[
-- Median price: **`r dollar(median_price)`**
-- Mean price: **`r dollar(round(mean_price))`**
-- Standard deviation: `r dollar(round(sd_price))`
+- Median price: **$160,000**
+- Mean price: **$180,799**
+- Standard deviation: **$79,911**
 
 <br>
 
 Prices are **right-skewed**: most houses sell for moderate prices, while a small number of very expensive houses pull the mean above the median.
 ]
+
+---
+
+# Remodelled vs not remodelled
+
+```{r price-remodelled, out.width = "70%", fig.width = 7}
+ggplot(data, aes(x = If.Remodelled, y = price)) +
+  geom_boxplot(fill = "darkmagenta", alpha = 0.6) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "Remodelled vs not remodelled",
+       x = "Has the house been remodelled?", y = "House price") +
+  theme_minimal()
+```
+
+---
+
+# Do more bedrooms mean a higher price?
+
+```{r price-bedrooms, out.width = "70%", fig.width = 7}
+ggplot(data, aes(x = factor(bedrooms), y = price)) +
+  geom_boxplot(fill = "yellow", colour = "red", alpha = 0.5) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "House price vs bedrooms",
+       x = "Number of bedrooms", y = "House price") +
+  theme_minimal()
+```
+
+r = 0.14
 
 ---
 
@@ -191,9 +219,9 @@ ggplot(data, aes(x = area, y = price)) +
 ]
 
 .pull-right[
-- Strongest single relationship we found: correlation **r = `r round(cor_area, 2)`**
+- Strongest single relationship we found: correlation **r = 0.71**
 
-- On its own, area explains about **`r round(100 * glance(lm(price ~ area, data = data))$r.squared)`%** of the variation in price
+- On its own, area explains about **50%** of the variation in price
 
 - Spread gets wider for larger houses (a "cone" shape), so big houses are harder to predict
 ]
@@ -215,48 +243,10 @@ ggplot(data, aes(x = Year.Built, y = price)) +
 ]
 
 .pull-right[
-- Year built: r = `r round(cor_built, 2)`
-- Year of last remodel: r = `r round(cor_remod, 2)`
+- Year built: r = 0.56
+- Year of last remodel: r = 0.53
 - Both age variables have weaker links to price than area
 ]
-
----
-
-# Remodelled vs not remodelled
-
-```{r price-remodelled, out.width = "70%", fig.width = 7}
-ggplot(data, aes(x = If.Remodelled, y = price)) +
-  geom_boxplot(fill = "darkmagenta", alpha = 0.6) +
-  scale_y_continuous(labels = scales::dollar) +
-  labs(title = "Remodelled vs not remodelled",
-       x = "Has the house been remodelled?", y = "House price") +
-  theme_minimal()
-```
-
-Compare the middle line of each box (the median) to see the difference between the two groups.
-
----
-
-# Do more bedrooms mean a higher price?
-
-```{r price-bedrooms, out.width = "70%", fig.width = 7}
-ggplot(data, aes(x = factor(bedrooms), y = price)) +
-  geom_boxplot(fill = "yellow", colour = "red", alpha = 0.5) +
-  scale_y_continuous(labels = scales::dollar) +
-  labs(title = "House price vs bedrooms",
-       x = "Number of bedrooms", y = "House price") +
-  theme_minimal()
-```
-
----
-
-# What the bedroom result means
-
-- Price barely rises with bedrooms: **r = `r round(cor_bed, 2)`**, a weak positive link
-
-- But bedrooms and living area move together (r = `r round(cor_area_bed, 2)`): houses with more bedrooms tend to be bigger
-
-- So some of the "bedroom effect" is really a size effect. This matters for the model later.
 
 ---
 
@@ -304,9 +294,9 @@ We use a **5% significance level**:
 - **p < 0.05**: evidence of a real relationship, so we keep the variable
 - **p ≥ 0.05**: not enough evidence, so we drop it
 
-For example, overall condition had **p = `r round(tidy(full_lm)$p.value[tidy(full_lm)$term == "Overall.Cond"], 3)`**, so there is no evidence it affects price once size and quality are known.
+For example, overall condition had **p = 0.933**, so there is no evidence it affects price once size and quality are known.
 
-A p-value does **not** tell us how *big* or how *important* an effect is. That comes from the coefficient.
+But p-value does **not** tell us how *big* or how *important* an effect is. That comes from the r coefficient.
 ]
 
 ---
@@ -332,7 +322,7 @@ final_coef %>%
 
 <br>
 
-**R² = `r round(final_fit$r.squared, 3)`**: the model explains about **`r round(100 * final_fit$r.squared)`%** of the variation in price (the full six-variable model gave `r round(summary(full_lm)$r.squared, 3)`, so the dropped variables added almost nothing).
+**R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747 too, so the dropped variables added nothing.
 
 ---
 
@@ -340,19 +330,19 @@ final_coef %>%
 
 Holding the other variables constant:
 
-- **Overall quality** is the strongest effect: each extra point adds about **`r dollar(round(coef_of("Overall.Qual")))`** (t ≈ `r round(final_coef$statistic[final_coef$term == "Overall.Qual"], 1)`)
+- **Overall quality** is the strongest effect: each extra point adds about **$29,677**
 
-- **Area**: each extra square foot adds about **`r dollar(round(coef_of("area"), 2))`**
+- **Area**: each extra square foot adds about **75.49**
 
-- **Bedrooms**: each extra bedroom *lowers* the price by about **`r dollar(round(abs(coef_of("bedrooms"))))`**
+- **Bedrooms**: each extra bedroom *lowers* the price by about **$11,668**
 
-- **Kitchens**: each extra kitchen *lowers* the price by about **`r dollar(round(abs(coef_of("kitchens"))))`**
+- **Kitchens**: each extra kitchen *lowers* the price by about **$23,616**
 
 --
 
 **Why negative?** The model already controls for area. For two houses of the *same size*, more bedrooms means smaller rooms. A second kitchen often signals a house split into flats or an older conversion, which buyers may value less.
 
-The intercept (`r dollar(round(coef_of("(Intercept)")))`) has no real meaning, since no house has zero area.
+The intercept (-$55,321) has no real meaning, since no house has zero area or a negative price.
 
 ---
 
@@ -384,7 +374,7 @@ ggplot(resid, aes(x = .resid)) +
 ]
 
 - Residuals are centred on zero and roughly symmetric, but **spread out more for expensive houses**
-- Typical prediction error (residual standard error): about **`r dollar(round(final_fit$sigma, -1))`**
+- Typical prediction error (residual standard error): about **$40,240**
 
 ---
 
@@ -394,7 +384,7 @@ ggplot(resid, aes(x = .resid)) +
 ### What we found
 
 - **Quality and size** drive house prices in Ames most strongly
-- Together, area, bedrooms, quality and kitchens explain about **`r round(100 * final_fit$r.squared)`%** of price variation
+- Together, area, bedrooms, quality and kitchens explain about **75%** of price variation
 - Newer and remodelled houses sell for more, but less strongly than size
 - More bedrooms or kitchens *at the same size* go with lower prices
 ]
@@ -402,10 +392,10 @@ ggplot(resid, aes(x = .resid)) +
 .pull-right[
 ### Limitations
 
-- **Location** (neighbourhood) was not included and likely explains much of the remaining ~`r round(100 * (1 - final_fit$r.squared))`%
+- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 25%
 - Wider spread for expensive houses: a log-price model might fit better
 - Bedrooms and area are correlated, which makes their separate effects harder to read
-- One town, sales from `r min(data$Yr.Sold)` to `r max(data$Yr.Sold)` only: results may not generalise
+- Only data from one town and sales are from 2006 to 2010 only: results may not generalise
 ]
 
 ---

@@ -85,7 +85,7 @@ We looked at:
 
 # The data
 
-- Ames Housing data: **2,928 house sales** in Ames, Iowa (2006 to 2010), after removing rows with missing values
+- Ames Housing data: **2,928 house sales** in Ames, Iowa from 2006 to 2010, after removing rows with missing values (NA).
 
 - **Response:** `price`, the sale price in US dollars
 
@@ -108,14 +108,28 @@ We looked at:
 ]
 
 .pull-right[
-- Median price: **$160,000**
+- Median price: **$160,000`**
 - Mean price: **$180,799**
-- Standard deviation: $79,911
+- Standard deviation: **$79,911**
 
 &lt;br&gt;
 
 Prices are **right-skewed**: most houses sell for moderate prices, while a small number of very expensive houses pull the mean above the median.
 ]
+
+---
+
+# Remodelled vs not remodelled
+
+&lt;img src="real-presentation_files/figure-html/price-remodelled-1.png" alt="" width="70%" /&gt;
+
+---
+
+# Do more bedrooms mean a higher price?
+
+&lt;img src="real-presentation_files/figure-html/price-bedrooms-1.png" alt="" width="70%" /&gt;
+
+r = 0.14
 
 ---
 
@@ -126,7 +140,7 @@ Prices are **right-skewed**: most houses sell for moderate prices, while a small
 ]
 
 .pull-right[
-- Strongest single relationship we found: correlation **r = 0.71**
+- Strongest single relationship we found: correlation **r = 0.71`**
 
 - On its own, area explains about **50%** of the variation in price
 
@@ -139,29 +153,12 @@ Prices are **right-skewed**: most houses sell for moderate prices, while a small
 
 .pull-left[
 &lt;img src="real-presentation_files/figure-html/price-built-1.png" alt="" width="100%" /&gt;
+]
+
+.pull-right[
 - Year built: r = 0.56
 - Year of last remodel: r = 0.53
-]
-
-.pull-right[
-&lt;img src="real-presentation_files/figure-html/price-remodelled-1.png" alt="" width="100%" /&gt;
 - Both age variables have weaker links to price than area
-]
-
----
-
-# Do more bedrooms mean a higher price?
-
-.pull-left[
-&lt;img src="real-presentation_files/figure-html/price-bedrooms-1.png" alt="" width="100%" /&gt;
-]
-
-.pull-right[
-- Price barely rises with bedrooms: **r = 0.14**, a weak positive link
-
-- But bedrooms and living area move together (r = 0.52): houses with more bedrooms tend to be bigger
-
-- So some of the "bedroom effect" is really a size effect. This matters for the model later.
 ]
 
 ---
@@ -212,7 +209,7 @@ We use a **5% significance level**:
 
 For example, overall condition had **p = 0.933**, so there is no evidence it affects price once size and quality are known.
 
-A p-value does **not** tell us how *big* or how *important* an effect is. That comes from the coefficient.
+But p-value does **not** tell us how *big* or how *important* an effect is. That comes from the r coefficient.
 ]
 
 ---
@@ -272,7 +269,7 @@ We started with area, bedrooms, overall quality, overall condition, kitchens and
 
 &lt;br&gt;
 
-**R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747, so the dropped variables added almost nothing).
+**R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747 too, so the dropped variables added nothing.
 
 ---
 
@@ -280,9 +277,9 @@ We started with area, bedrooms, overall quality, overall condition, kitchens and
 
 Holding the other variables constant:
 
-- **Overall quality** is the strongest effect: each extra point adds about **$29,677** (t ≈ 42.5)
+- **Overall quality** is the strongest effect: each extra point adds about **$29,677**
 
-- **Area**: each extra square foot adds about **$75.49**
+- **Area**: each extra square foot adds about **75.49**
 
 - **Bedrooms**: each extra bedroom *lowers* the price by about **$11,668**
 
@@ -292,7 +289,7 @@ Holding the other variables constant:
 
 **Why negative?** The model already controls for area. For two houses of the *same size*, more bedrooms means smaller rooms. A second kitchen often signals a house split into flats or an older conversion, which buyers may value less.
 
-The intercept (-$55,321) has no real meaning, since no house has zero area.
+The intercept (-$55,321) has no real meaning, since no house has zero area or a negative price.
 
 ---
 
@@ -325,10 +322,10 @@ The intercept (-$55,321) has no real meaning, since no house has zero area.
 .pull-right[
 ### Limitations
 
-- **Location** (neighbourhood) was not included and likely explains much of the remaining ~25%
+- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 25%
 - Wider spread for expensive houses: a log-price model might fit better
 - Bedrooms and area are correlated, which makes their separate effects harder to read
-- One town, sales from 2006 to 2010 only: results may not generalise
+- Only data from one town and sales are from 2006 to 2010 only: results may not generalise
 ]
 
 ---
