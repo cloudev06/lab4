@@ -89,13 +89,12 @@ style_xaringan(
 
 class: center, middle
 
-## How much do different features of a house affect its sale price in Ames, Iowa?
+## How much do features of a house affect its sale price in Ames, Iowa?
 
 ---
 
 # Our question
 
-.pull-left[
 **Which characteristics of a house best explain its sale price?**
 
 We looked at:
@@ -103,16 +102,25 @@ We looked at:
 - **Size**: living area, bedrooms, bathrooms, kitchens
 - **Age**: year built, year sold
 - **Renovation**: whether and when the house was remodelled
-- **Quality**: overall quality and condition ratings (1 to 10)
+- **Quality**: overall quality and condition ratings (from 1 to 10)
 ]
 
-.pull-right[
-Our approach:
+---
+
+**Our approach:**
 
 1. Explore each variable against price
+- This let us see which variables mattered or had any impact on price
+- It also let us see the relationship between price and other variables, seeing how dependent the price was on these variables.
+
 2. Fit a multiple linear regression
+- Let us see how much each variable affects price.
+
 3. Keep only the significant predictors
+- Let us only keep important predictors for our model to make our model as accurate as possible.
+
 4. Check the model with its residuals
+- Let us see if this model was good at predicting price with given variables.
 ]
 
 ---
@@ -124,9 +132,14 @@ Our approach:
 - **Response:** `price`, the sale price in US dollars
 
 - **Variables we created:**
-  - `bathrooms` = full baths + 0.5 × half baths (a half bath has a toilet and sink but no bath or shower)
-  - `If.Remodelled`: "Yes" if the remodel year differs from the build year
-  - Years between building and remodelling, and between remodelling and sale
+  - `bathrooms` = full baths + 0.5 × half baths (a half bath has a toilet and sink but no bath or shower).
+  - We made this so when exploring bathrooms, we can account for "half bathrooms" too.
+  
+  - `If.Remodelled`: "Yes" if the remodel year differs from the build year.
+  - This let us see if remodeling the house has any effect on house price.
+  
+  - Years between building and remodeling, and between remodeling and sale
+  - Lets us see if the time between the house being built and remodeled has any effect.
 
 ---
 
@@ -157,28 +170,6 @@ ggplot(data, aes(x = price)) +
 <br>
 
 Prices are **right-skewed**: most houses sell for moderate prices, while a small number of very expensive houses pull the mean above the median.
-]
-
----
-
-# Reading the numbers: correlation (r)
-
-.pull-left[
-The **correlation coefficient r** measures how closely two variables follow a straight line.
-
-- It runs from **-1 to +1**
-- **+1**: perfect positive link (one goes up, the other goes up)
-- **-1**: perfect negative link
-- **0**: no straight-line link at all
-- Rough guide: about 0.1 is weak, 0.3 moderate, 0.5 or more strong
-]
-
-.pull-right[
-**r tells us about association, not cause.** A high r does not prove that one thing causes the other.
-
-r only captures *straight-line* patterns, and outliers can push it up or down.
-
-**R²** (used in our model) is closely linked: with one predictor, R² = r². It is the share of the variation in price that the model explains.
 ]
 
 ---
@@ -263,6 +254,28 @@ ggplot(data, aes(x = factor(bedrooms), y = price)) +
 class: inverse, center, middle
 
 # Putting it together: multiple regression
+
+---
+
+# Reading the numbers: correlation (r)
+
+.pull-left[
+The **correlation coefficient r** measures how closely two variables follow a straight line.
+
+- It runs from **-1 to +1**
+- **+1**: perfect positive link (one goes up, the other goes up)
+- **-1**: perfect negative link
+- **0**: no straight-line link at all
+- Rough guide: about 0.1 is weak, 0.3 moderate, 0.5 or more strong
+]
+
+.pull-right[
+**r tells us about association, not cause.** A high r does not prove that one thing causes the other.
+
+r only captures *straight-line* patterns, and outliers can push it up or down.
+
+**R²** (used in our model) is closely linked: with one predictor, R² = r². It is the share of the variation in price that the model explains.
+]
 
 ---
 
