@@ -108,7 +108,7 @@ We looked at:
 ]
 
 .pull-right[
-- Median price: **$160,000`**
+- Median price: **$160,000**
 - Mean price: **$180,799**
 - Standard deviation: **$79,911**
 
@@ -140,7 +140,7 @@ r = 0.14
 ]
 
 .pull-right[
-- Strongest single relationship we found: correlation **r = 0.71`**
+- Strongest single relationship we found: correlation **r = 0.71**
 
 - On its own, area explains about **50%** of the variation in price
 
@@ -188,29 +188,6 @@ r only captures *straight-line* patterns, and outliers can push it up or down.
 class: inverse, center, middle
 
 # Putting it together: multiple regression
-
----
-
-# Reading the numbers: p-values
-
-.pull-left[
-Each coefficient in a regression comes with a **p-value**.
-
-- We start by assuming the variable has **no effect** on price once the others are accounted for (the *null hypothesis*)
-- The p-value is the chance of seeing an effect at least as big as ours **if that assumption were true**
-- **Small p-value** = our result would be very unlikely if there were no real effect
-]
-
-.pull-right[
-We use a **5% significance level**:
-
-- **p &lt; 0.05**: evidence of a real relationship, so we keep the variable
-- **p ≥ 0.05**: not enough evidence, so we drop it
-
-For example, overall condition had **p = 0.933**, so there is no evidence it affects price once size and quality are known.
-
-But p-value does **not** tell us how *big* or how *important* an effect is. That comes from the r coefficient.
-]
 
 ---
 
@@ -272,7 +249,6 @@ We started with area, bedrooms, overall quality, overall condition, kitchens and
 **R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747 too, so the dropped variables added nothing.
 
 ---
-
 # What the coefficients tell us
 
 Holding the other variables constant:
