@@ -63,21 +63,23 @@ We looked at:
 
 ---
 
-**Our approach:**
+# Our approach:
 
-1. Explore each variable against price
-- This let us see which variables mattered or had any impact on price
-- It also let us see the relationship between price and other variables, seeing how dependent the price was on these variables.
+**1. Explore each variable against price**
+- Look at each variable on its own, plotted against price, to see which ones seem to be linked to price
+- This helps us see whether price goes up or down as that variable changes, and how strong the link is
 
-2. Fit a multiple linear regression
-- Let us see how much each variable affects price.
+**2. Fit a multiple linear regression**
+- Build one model that uses all the variables together to predict price
+- This tells us how much price changes when one variable changes, while the other variables stay the same
 
-3. Keep only the significant predictors
-- Let us only keep important predictors for our model to make our model as accurate as possible.
+**3. Keep only the significant predictors**
+- Remove the variables that don't really help predict price (their p-value is above 0.05)
+- This leaves us with a simpler model that is easier to understand and explain
 
-4. Check the model with its residuals
-- Let us see if this model was good at predicting price with given variables.
-]
+**4. Check the model using residuals**
+- Residuals are the gaps between the real prices and the prices our model predicted
+- We plot them to check that the model's mistakes look random and are spread evenly, and that a straight line is a good fit for the data
 
 ---
 
@@ -164,13 +166,6 @@ Prices are **right-skewed**: most houses sell for moderate prices, while a small
 
 ---
 
-class: inverse, center, middle
-
-# Putting it together: multiple regression
-
----
----
-
 # Reading the numbers: correlation (r)
 
 .pull-left[
@@ -190,6 +185,12 @@ r only captures *straight-line* patterns, and outliers can push it up or down.
 
 **R²** (used in our model) is closely linked: with one predictor, R² = r². It is the share of the variation in price that the model explains.
 ]
+
+---
+
+class: inverse, center, middle
+
+# Putting it together: multiple regression
 
 ---
 
