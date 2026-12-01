@@ -131,8 +131,6 @@ We looked at:
 
 - Ames Housing data: **2,928 house sales** in Ames, Iowa from 2006 to 2010, after removing rows with missing values (NA).
 
-- **Response:** `price`, the sale price in US dollars
-
 - **Variables we created:**
   - `bathrooms` = full baths + 0.5 × half baths (a half bath has a toilet and sink but no bath or shower).
   - We made this so when exploring bathrooms, we can account for "half bathrooms" too.
