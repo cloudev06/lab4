@@ -70,7 +70,7 @@ cor_area_bed <- cor(data$area, data$bedrooms)
 
 full_lm  <- lm(price ~ area + bedrooms + Overall.Qual + Overall.Cond + kitchens + bathrooms,
                data = data)
-final_lm <- lm(price ~ area + bedrooms + Overall.Qual + kitchens, data = data)
+final_lm <- lm(price ~ area + bedrooms + Overall.Qual + kitchens + Year.Built, data = data)
 
 final_coef <- tidy(final_lm)
 final_fit  <- glance(final_lm)
@@ -226,7 +226,7 @@ ggplot(data, aes(x = area, y = price)) +
 
 ---
 
-# Newer and renovated houses sell for more
+# Newer houses sell for more
 
 .pull-left[
 ```{r price-built, out.width = "100%", fig.width = 5}
@@ -242,30 +242,7 @@ ggplot(data, aes(x = Year.Built, y = price)) +
 
 .pull-right[
 - Year built: r = 0.56
-- Year of last remodel: r = 0.53
-- Both age variables have weaker links to price than area
-]
-
----
-
-# Reading the numbers: correlation (r)
-
-.pull-left[
-The **correlation coefficient r** measures how closely two variables follow a straight line.
-
-- It runs from **-1 to +1**
-- **+1**: perfect positive link (one goes up, the other goes up)
-- **-1**: perfect negative link
-- **0**: no straight-line link at all
-- Rough guide: about 0.1 is weak, 0.3 moderate, 0.5 or more strong
-]
-
-.pull-right[
-**r tells us about association, not cause.** A high r does not prove that one thing causes the other.
-
-r only captures *straight-line* patterns, and outliers can push it up or down.
-
-**R²** (used in our model) is closely linked: with one predictor, R² = r². It is the share of the variation in price that the model explains.
+- Year built variable has a weaker link to price than area (not as relevant)
 ]
 
 ---
@@ -278,7 +255,7 @@ class: inverse, center, middle
 
 # Our final model
 
-We started with area, bedrooms, overall quality, overall condition, kitchens and bathrooms. **Overall condition and bathrooms were not significant** at the 5% level, so we dropped them.
+We started with area, bedrooms, overall quality, overall condition, year built, kitchens and bathrooms. **Overall condition and bathrooms were not significant** at the 5% level, so we dropped them.
 
 ```{r final-model-table}
 final_coef %>%
@@ -286,7 +263,8 @@ final_coef %>%
     term = recode(term,
       "(Intercept)" = "Intercept", "area" = "Area (per sq ft)",
       "bedrooms" = "Bedrooms", "Overall.Qual" = "Overall quality (per point)",
-      "kitchens" = "Kitchens"),
+      "kitchens" = "Kitchens",
+      "Year.Built" = "Year Built"),
     across(c(estimate, std.error), ~ round(.x, 1)),
     statistic = round(statistic, 2),
     p.value = ifelse(p.value < 0.001, "< 0.001", as.character(round(p.value, 3)))
@@ -297,26 +275,14 @@ final_coef %>%
 
 <br>
 
-**R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747 too, so the dropped variables added nothing.
-
 ---
 # What the coefficients tell us
 
-Holding the other variables constant:
-
-- **Overall quality** is the strongest effect: each extra point adds about **$29,677**
-
-- **Area**: each extra square foot adds about **75.49**
-
-- **Bedrooms**: each extra bedroom *lowers* the price by about **$11,668**
-
-- **Kitchens**: each extra kitchen *lowers* the price by about **$23,616**
-
---
-
 **Why negative?** The model already controls for area. For two houses of the *same size*, more bedrooms means smaller rooms. A second kitchen often signals a house split into flats or an older conversion, which buyers may value less.
 
-The intercept (-$55,321) has no real meaning, since no house has zero area or a negative price.
+The intercept (-$970,470) has no real meaning, since no house has zero area or was built in year 0.
+
+**R² = 0.768**: the model explains about **77%** of the variation in price.
 
 ---
 
@@ -348,7 +314,7 @@ ggplot(resid, aes(x = .resid)) +
 ]
 
 - Residuals are centred on zero and roughly symmetric, but **spread out more for expensive houses**
-- Typical prediction error (residual standard error): about **$40,240**
+- Typical prediction error (residual standard error): about **$38,550**
 
 ---
 
@@ -358,15 +324,15 @@ ggplot(resid, aes(x = .resid)) +
 ### What we found
 
 - **Quality and size** drive house prices in Ames most strongly
-- Together, area, bedrooms, quality and kitchens explain about **75%** of price variation
-- Newer and remodelled houses sell for more, but less strongly than size
+- Together, area, bedrooms, kitchens, quality and year built explain about **77%** of price variation
+- Newer houses sell for more, but less strongly than size
 - More bedrooms or kitchens *at the same size* go with lower prices
 ]
 
 .pull-right[
 ### Limitations
 
-- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 25%
+- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 23%
 - Wider spread for expensive houses: a log-price model might fit better
 - Bedrooms and area are correlated, which makes their separate effects harder to read
 - Only data from one town and sales are from 2006 to 2010 only: results may not generalise
