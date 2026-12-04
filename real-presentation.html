@@ -4,7 +4,7 @@
     <title>What affects House Prices in Ames</title>
     <meta charset="utf-8" />
     <meta name="author" content="Team 40   Jadee, Dominik, Kajika, Dang &amp; Myles" />
-    <meta name="date" content="2026-12-03" />
+    <meta name="date" content="2026-12-01" />
     <script src="libs/header-attrs-2.32/header-attrs.js"></script>
     <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
   </head>
@@ -25,7 +25,7 @@ class: center, middle, inverse, title-slide
 ### University of Edinburgh
 ]
 .date[
-### 2026-12-03
+### 2026-12-01
 ]
 
 ---
@@ -45,13 +45,12 @@ class: center, middle, inverse, title-slide
 
 class: center, middle
 
-## How much do different features of a house affect its sale price in Ames, Iowa?
+## How much do features of a house affect its sale price in Ames, Iowa?
 
 ---
 
 # Our question
 
-.pull-left[
 **Which characteristics of a house best explain its sale price?**
 
 We looked at:
@@ -59,30 +58,46 @@ We looked at:
 - **Size**: living area, bedrooms, bathrooms, kitchens
 - **Age**: year built, year sold
 - **Renovation**: whether and when the house was remodelled
-- **Quality**: overall quality and condition ratings (1 to 10)
+- **Quality**: overall quality and condition ratings (from 1 to 10)
 ]
 
-.pull-right[
-Our approach:
+---
 
-1. Explore each variable against price
-2. Fit a multiple linear regression
-3. Keep only the significant predictors
-4. Check the model with its residuals
-]
+# Our approach:
+
+**1. Explore each variable against price**
+- Look at each variable on its own, plotted against price, to see which ones seem to be linked to price
+- This helps us see whether price goes up or down as that variable changes, and how strong the link is
+
+**2. Fit a multiple linear regression**
+- Build one model that uses all the variables together to predict price
+- This tells us how much price changes when one variable changes, while the other variables stay the same
+
+**3. Keep only the significant predictors**
+- Remove the variables that don't really help predict price (their p-value is above 0.05)
+- This leaves us with a simpler model that is easier to understand and explain
+
+**4. Check the model using residuals**
+- Residuals are the gaps between the real prices and the prices our model predicted
+- We plot them to check that the model's mistakes look random and are spread evenly, and that a straight line is a good fit for the data
 
 ---
 
 # The data
 
-- Ames Housing data: **2,928 house sales** in Ames, Iowa (2006 to 2010), after removing rows with missing values
+- Ames Housing data: **2,928 house sales** in Ames, Iowa from 2006 to 2010, after removing rows with missing values (NA).
 
 - **Response:** `price`, the sale price in US dollars
 
 - **Variables we created:**
-  - `bathrooms` = full baths + 0.5 × half baths (a half bath has a toilet and sink but no bath or shower)
-  - `If.Remodelled`: "Yes" if the remodel year differs from the build year
-  - Years between building and remodelling, and between remodelling and sale
+  - `bathrooms` = full baths + 0.5 × half baths (a half bath has a toilet and sink but no bath or shower).
+  - We made this so when exploring bathrooms, we can account for "half bathrooms" too.
+  
+  - `If.Remodelled`: "Yes" if the remodel year differs from the build year.
+  - This let us see if remodeling the house has any effect on house price.
+  
+  - Years between building and remodeling, and between remodeling and sale
+  - Lets us see if the time between the house being built and remodeled has any effect.
 
 ---
 
@@ -95,11 +110,55 @@ Our approach:
 .pull-right[
 - Median price: **$160,000**
 - Mean price: **$180,799**
-- Standard deviation: $79,911
+- Standard deviation: **$79,911**
 
 &lt;br&gt;
 
 Prices are **right-skewed**: most houses sell for moderate prices, while a small number of very expensive houses pull the mean above the median.
+]
+
+---
+
+# Remodelled vs not remodelled
+
+&lt;img src="real-presentation_files/figure-html/price-remodelled-1.png" alt="" width="70%" /&gt;
+
+---
+
+# Do more bedrooms mean a higher price?
+
+&lt;img src="real-presentation_files/figure-html/price-bedrooms-1.png" alt="" width="70%" /&gt;
+
+r = 0.14
+
+---
+
+# Bigger houses sell for more
+
+.pull-left[
+&lt;img src="real-presentation_files/figure-html/price-area-1.png" alt="" width="100%" /&gt;
+]
+
+.pull-right[
+- Strongest single relationship we found: correlation **r = 0.71**
+
+- On its own, area explains about **50%** of the variation in price
+
+- Spread gets wider for larger houses (a "cone" shape), so big houses are harder to predict
+]
+
+---
+
+# Newer and renovated houses sell for more
+
+.pull-left[
+&lt;img src="real-presentation_files/figure-html/price-built-1.png" alt="" width="100%" /&gt;
+]
+
+.pull-right[
+- Year built: r = 0.56
+- Year of last remodel: r = 0.53
+- Both age variables have weaker links to price than area
 ]
 
 ---
@@ -126,79 +185,9 @@ r only captures *straight-line* patterns, and outliers can push it up or down.
 
 ---
 
-# Bigger houses sell for more
-
-.pull-left[
-&lt;img src="real-presentation_files/figure-html/price-area-1.png" alt="" width="100%" /&gt;
-]
-
-.pull-right[
-- Strongest single relationship we found: correlation **r = 0.71**
-
-- On its own, area explains about **50%** of the variation in price
-
-- Spread gets wider for larger houses (a "cone" shape), so big houses are harder to predict
-]
-
----
-
-# Newer and renovated houses sell for more
-
-.pull-left[
-&lt;img src="real-presentation_files/figure-html/price-built-1.png" alt="" width="100%" /&gt;
-- Year built: r = 0.56
-- Year of last remodel: r = 0.53
-]
-
-.pull-right[
-&lt;img src="real-presentation_files/figure-html/price-remodelled-1.png" alt="" width="100%" /&gt;
-- Both age variables have weaker links to price than area
-]
-
----
-
-# Do more bedrooms mean a higher price?
-
-.pull-left[
-&lt;img src="real-presentation_files/figure-html/price-bedrooms-1.png" alt="" width="100%" /&gt;
-]
-
-.pull-right[
-- Price barely rises with bedrooms: **r = 0.14**, a weak positive link
-
-- But bedrooms and living area move together (r = 0.52): houses with more bedrooms tend to be bigger
-
-- So some of the "bedroom effect" is really a size effect. This matters for the model later.
-]
-
----
-
 class: inverse, center, middle
 
 # Putting it together: multiple regression
-
----
-
-# Reading the numbers: p-values
-
-.pull-left[
-Each coefficient in a regression comes with a **p-value**.
-
-- We start by assuming the variable has **no effect** on price once the others are accounted for (the *null hypothesis*)
-- The p-value is the chance of seeing an effect at least as big as ours **if that assumption were true**
-- **Small p-value** = our result would be very unlikely if there were no real effect
-]
-
-.pull-right[
-We use a **5% significance level**:
-
-- **p &lt; 0.05**: evidence of a real relationship, so we keep the variable
-- **p ≥ 0.05**: not enough evidence, so we drop it
-
-For example, overall condition had **p = 0.933**, so there is no evidence it affects price once size and quality are known.
-
-A p-value does **not** tell us how *big* or how *important* an effect is. That comes from the coefficient.
-]
 
 ---
 
@@ -257,17 +246,16 @@ We started with area, bedrooms, overall quality, overall condition, kitchens and
 
 &lt;br&gt;
 
-**R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747, so the dropped variables added almost nothing).
+**R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747 too, so the dropped variables added nothing.
 
 ---
-
 # What the coefficients tell us
 
 Holding the other variables constant:
 
-- **Overall quality** is the strongest effect: each extra point adds about **$29,677** (t ≈ 42.5)
+- **Overall quality** is the strongest effect: each extra point adds about **$29,677**
 
-- **Area**: each extra square foot adds about **$75.49**
+- **Area**: each extra square foot adds about **75.49**
 
 - **Bedrooms**: each extra bedroom *lowers* the price by about **$11,668**
 
@@ -277,7 +265,7 @@ Holding the other variables constant:
 
 **Why negative?** The model already controls for area. For two houses of the *same size*, more bedrooms means smaller rooms. A second kitchen often signals a house split into flats or an older conversion, which buyers may value less.
 
-The intercept (-$55,321) has no real meaning, since no house has zero area.
+The intercept (-$55,321) has no real meaning, since no house has zero area or a negative price.
 
 ---
 
@@ -310,10 +298,10 @@ The intercept (-$55,321) has no real meaning, since no house has zero area.
 .pull-right[
 ### Limitations
 
-- **Location** (neighbourhood) was not included and likely explains much of the remaining ~25%
+- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 25%
 - Wider spread for expensive houses: a log-price model might fit better
 - Bedrooms and area are correlated, which makes their separate effects harder to read
-- One town, sales from 2006 to 2010 only: results may not generalise
+- Only data from one town and sales are from 2006 to 2010 only: results may not generalise
 ]
 
 ---
