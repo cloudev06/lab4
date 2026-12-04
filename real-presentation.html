@@ -4,7 +4,7 @@
     <title>What affects House Prices in Ames</title>
     <meta charset="utf-8" />
     <meta name="author" content="Team 40   Jadee, Dominik, Kajika, Dang &amp; Myles" />
-    <meta name="date" content="2026-12-01" />
+    <meta name="date" content="2026-12-04" />
     <script src="libs/header-attrs-2.32/header-attrs.js"></script>
     <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
   </head>
@@ -25,7 +25,7 @@ class: center, middle, inverse, title-slide
 ### University of Edinburgh
 ]
 .date[
-### 2026-12-01
+### 2026-12-04
 ]
 
 ---
@@ -86,8 +86,6 @@ We looked at:
 # The data
 
 - Ames Housing data: **2,928 house sales** in Ames, Iowa from 2006 to 2010, after removing rows with missing values (NA).
-
-- **Response:** `price`, the sale price in US dollars
 
 - **Variables we created:**
   - `bathrooms` = full baths + 0.5 × half baths (a half bath has a toilet and sink but no bath or shower).
@@ -169,9 +167,9 @@ r = 0.14
 The **correlation coefficient r** measures how closely two variables follow a straight line.
 
 - It runs from **-1 to +1**
-- **+1**: perfect positive link (one goes up, the other goes up)
-- **-1**: perfect negative link
-- **0**: no straight-line link at all
+- **+1**: perfect positive link (positive correlation)
+- **-1**: perfect negative link (negative correlation)
+- **0**: no linear relationship
 - Rough guide: about 0.1 is weak, 0.3 moderate, 0.5 or more strong
 ]
 
