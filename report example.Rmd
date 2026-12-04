@@ -1,0 +1,281 @@
+---
+title: "report example"
+output: html_document
+---
+
+---
+title: "How much do features of a house affect its sale price in Ames, Iowa"
+author: "by Team 40: Kajika, Dominik, Jaydee, Myles & Dang"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.width = 7, fig.asp = 0.618, fig.align = "center", out.width = "80%"
+)
+options(scipen = 999)
+```
+
+```{r load-lib, include = FALSE}
+library(tidyverse)
+library(broom)
+library(knitr)
+```
+
+```{r load-data, include = FALSE}
+rawdata <- read_csv("data/ames.csv")
+
+data <- rawdata %>%
+  select(price, area, Year.Built, Yr.Sold, Year.Remod.Add, Bedroom.AbvGr,
+         Overall.Qual, Overall.Cond, Garage.Cars, Fireplaces, Kitchen.AbvGr,
+         Full.Bath, Half.Bath) %>% # only desired variables
+  rename(bedrooms = Bedroom.AbvGr) %>%
+  rename(kitchens = Kitchen.AbvGr) %>%
+  mutate(
+    Remod.Year.Vs.Year.Sold = Yr.Sold - Year.Remod.Add,
+    Remod.Year.Vs.Year.Built = Year.Remod.Add - Year.Built,
+    If.Remodelled = case_when(
+      Remod.Year.Vs.Year.Built == 0 ~ "No",
+      Remod.Year.Vs.Year.Built > 0 ~ "Yes"
+    )
+  ) %>%
+  mutate(
+    bathrooms = Full.Bath + (0.5 * Half.Bath)
+  ) %>%
+  na.omit()
+```
+
+```{r analysis, include = FALSE}
+dollar <- scales::dollar
+comma  <- scales::comma
+
+n_houses     <- nrow(data)
+median_price <- median(data$price)
+mean_price   <- mean(data$price)
+sd_price     <- sd(data$price)
+
+cor_area     <- cor(data$price, data$area)
+cor_qual     <- cor(data$price, data$Overall.Qual)
+cor_built    <- cor(data$price, data$Year.Built)
+cor_bath     <- cor(data$price, data$bathrooms)
+cor_bed      <- cor(data$price, data$bedrooms)
+cor_cond     <- cor(data$price, data$Overall.Cond)
+cor_area_bed <- cor(data$area, data$bedrooms)
+
+remod_medians <- data %>%
+  group_by(If.Remodelled) %>%
+  summarise(median_price = median(price))
+med_remod    <- remod_medians$median_price[remod_medians$If.Remodelled == "Yes"]
+med_no_remod <- remod_medians$median_price[remod_medians$If.Remodelled == "No"]
+
+# Simple model with area only
+area_lm <- lm(price ~ area, data = data)
+r2_area <- glance(area_lm)$r.squared
+
+# Full model with all candidate predictors
+full_lm   <- lm(price ~ area + bedrooms + Overall.Qual + Overall.Cond + kitchens + bathrooms,
+                data = data)
+full_coef <- tidy(full_lm)
+p_of_full <- function(term_name) full_coef$p.value[full_coef$term == term_name]
+
+# Reduced model without condition and bathrooms, before adding year built
+reduced_lm <- lm(price ~ area + bedrooms + Overall.Qual + kitchens, data = data)
+r2_reduced <- glance(reduced_lm)$r.squared
+
+# Final model
+final_lm   <- lm(price ~ area + bedrooms + Overall.Qual + kitchens + Year.Built, data = data)
+final_coef <- tidy(final_lm)
+final_fit  <- glance(final_lm)
+coef_of    <- function(term_name) final_coef$estimate[final_coef$term == term_name]
+
+resid <- augment(final_lm, data = data)
+
+# Same model on log(price), as a check for the "fanning" residuals
+log_lm <- lm(log(price) ~ area + bedrooms + Overall.Qual + kitchens + Year.Built, data = data)
+r2_log <- glance(log_lm)$r.squared
+```
+
+## Introduction and research question
+
+Buying a house is the largest purchase most people make, yet it is often hard to say why one house costs more than another. Our project asks:
+
+**How much do features of a house affect its sale price in Ames, Iowa?**
+
+More specifically, we wanted to know which characteristics of a house (its size, age, renovation history and quality) best explain its sale price, and by how much the price changes when one of these features changes while the others are held fixed. This matters because features move together: bigger houses tend to have more bedrooms and bathrooms.
+
+## Data
+
+The data set contains information from the Ames Assessor's Office on individual residential properties sold in Ames, Iowa, United States of America, between 2006 and 2010. It was compiled by De Cock (2011) as a teaching alternative to the Boston housing data, and we used the version published by OpenIntro. Each row is one sale. We kept the ones related to our question and removed rows with missing values, leaving **`r comma(n_houses)` house sales**.
+
+The key variables we investigated were:
+
+- **price**: the sale price of the house, in US dollars (our response variable);
+- **area**: the above-ground living area, in square feet;
+- **bedrooms** and **kitchens**: the number of bedrooms and kitchens above ground;
+- **bathrooms**: a variable we created as full bathrooms plus 0.5 × half bathrooms, since a half bathroom has only a toilet and sink, with no bath or shower;
+- **Overall.Qual** and **Overall.Cond**: the overall quality of the materials and finish, and the overall condition of the house, each rated by the assessor from 1 to 10;
+- **Year.Built**, **Year.Remod.Add** and **Yr.Sold**: the year the house was built, last remodelled and sold. From these we created **If.Remodelled**, which is "Yes" when the remodel year differs from the build year.
+
+## Methodology
+
+Our analysis had four steps.
+
+1. **Exploratory data analysis.** We summarised the distribution of price and plotted each candidate variable against price, using scatter plots for numerical variables and box plots for discrete ones, and computed correlations to see which features are linked to price, and in which direction.
+2. **Multiple linear regression.** We fitted one linear model using all candidate predictors together. Unlike the plots, a multiple regression estimates the effect of each feature on price *while holding the other features constant*, which is exactly what our question asks. Linear regression also suits our data: the response is numerical, most relationships in the plots looked roughly linear, and the coefficients are easy to interpret in dollars.
+3. **Variable selection.** We removed predictors that were not statistically significant at the 5% level (p-value above 0.05), giving a simpler model that is easier to explain. We then added year built, since the exploratory analysis showed a clear link between age and price.
+4. **Model checking.** We examined the residuals (the differences between real and predicted prices) to check whether the assumptions of linear regression are reasonable: that errors are centred on zero, have roughly constant spread, and show no clear pattern.
+
+We used R² to measure how much of the variation in price the model explains, and the residual standard error as a measure of the typical size of a prediction error.
+
+## Findings
+
+### How are house prices distributed?
+
+```{r price-density, fig.cap = "Figure 1: Distribution of sale prices. The red line marks the median and the orange line marks the mean."}
+ggplot(data, aes(x = price)) +
+  geom_density(fill = "lightblue", alpha = 0.6) +
+  geom_vline(xintercept = median_price, colour = "red", linewidth = 1, linetype = "dashed") +
+  geom_vline(xintercept = mean_price, colour = "orange", linewidth = 1, linetype = "dashed") +
+  scale_x_continuous(breaks = seq(0, max(data$price), by = 100000),
+                     labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(title = "Density of house prices",
+       x = "House price", y = "Density") +
+  theme_minimal()
+```
+
+The median sale price was `r dollar(median_price)` and the mean was `r dollar(round(mean_price))`, with a standard deviation of `r dollar(round(sd_price))`. Figure 1 shows that prices are right-skewed: a small number of very expensive houses pull the mean above the median, so we compare groups using medians.
+
+### Which features are linked to price?
+
+```{r price-area, fig.cap = "Figure 2: Sale price against above-ground living area, with a fitted regression line."}
+ggplot(data, aes(x = area, y = price)) +
+  geom_point(colour = "steelblue", alpha = 0.3) +
+  geom_smooth(method = "lm", se = TRUE, colour = "red") +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "House price vs living area",
+       x = "Living area (sq ft)", y = "House price") +
+  theme_minimal()
+```
+
+Size had a strong positive relationship with price (r = `r round(cor_area, 2)`). On its own, area explains about `r round(100 * r2_area)`% of the variation in price. Figure 2 also shows a "cone" shape: the spread of prices grows for larger houses, so large houses are harder to predict.
+
+```{r price-quality, fig.cap = "Figure 3: Sale price by overall quality rating."}
+ggplot(data, aes(x = factor(Overall.Qual), y = price)) +
+  geom_boxplot(fill = "darkorange", alpha = 0.6) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "House price vs overall quality",
+       x = "Overall quality (1 = very poor, 10 = very excellent)", y = "House price") +
+  theme_minimal()
+```
+
+Overall quality had the strongest relationship of all (r = `r round(cor_qual, 2)`). Figure 3 shows median prices rising steadily with each quality point, and rising faster at the top of the scale.
+
+Newer houses also tended to sell for more (r = `r round(cor_built, 2)` for year built), and bathrooms were positively linked to price (r = `r round(cor_bath, 2)`). Other features were weaker or surprising. The number of bedrooms had only a weak link to price (r = `r round(cor_bed, 2)`), and overall condition was slightly *negatively* correlated with price (r = `r round(cor_cond, 2)`). Remodelled houses had a lower median price (`r dollar(med_remod)`) than houses never remodelled (`r dollar(med_no_remod)`). This is likely because remodelled houses tend to be older, so the comparison mixes up remodelling with age. This showed that plots of one variable at a time are not enough.
+
+### Multiple regression model
+
+Our first model used area, bedrooms, overall quality, overall condition, kitchens and bathrooms. Two of these were not significant: overall condition (p = `r round(p_of_full("Overall.Cond"), 2)`) and bathrooms (p = `r round(p_of_full("bathrooms"), 2)`). Bathrooms is strongly linked to price on its own, but most of that link is already captured by area and quality, since bigger and better-built houses have more bathrooms. We dropped both, which gave an R² of `r round(r2_reduced, 3)`. Adding year built then raised R² to `r round(final_fit$r.squared, 3)`, so our final model is:
+
+$$
+\widehat{price} = \beta_0 + \beta_1\,area + \beta_2\,bedrooms + \beta_3\,quality + \beta_4\,kitchens + \beta_5\,year\ built
+$$
+
+```{r final-model-table}
+final_coef %>%
+  mutate(
+    term = recode(term,
+      "(Intercept)"  = "Intercept",
+      "area"         = "Area (per sq ft)",
+      "bedrooms"     = "Bedrooms",
+      "Overall.Qual" = "Overall quality (per point)",
+      "kitchens"     = "Kitchens",
+      "Year.Built"   = "Year built (per year)"),
+    across(c(estimate, std.error), ~ round(.x, 1)),
+    statistic = round(statistic, 2),
+    p.value = ifelse(p.value < 0.001, "< 0.001", as.character(round(p.value, 3)))
+  ) %>%
+  kable(col.names = c("Term", "Estimate ($)", "Std. error", "t", "p-value"),
+        caption = "Table 1: Coefficients of the final model.")
+```
+
+All five predictors are significant (p < 0.001). Holding the other features constant:
+
+- each extra square foot of living area adds about **`r dollar(round(coef_of("area"), 2))`** to the price;
+- each extra point of overall quality adds about **`r dollar(round(coef_of("Overall.Qual")))`**;
+- each year newer adds about **`r dollar(round(coef_of("Year.Built")))`**, or roughly `r dollar(round(10 * coef_of("Year.Built"), -2))` per decade;
+- each extra bedroom *lowers* the price by about **`r dollar(round(abs(coef_of("bedrooms"))))`**;
+- each extra kitchen *lowers* the price by about **`r dollar(round(abs(coef_of("kitchens"))))`**.
+
+The negative signs for bedrooms and kitchens look strange at first, but they make sense once we remember the model already controls for area. For two houses of the *same size*, more bedrooms means smaller rooms, which buyers seem to value less. A second kitchen often signals a house split into flats or an older conversion. The intercept (`r dollar(round(coef_of("(Intercept)")))`) has no real meaning, since no house has zero area or was built in year 0.
+
+The model explains about **`r round(100 * final_fit$r.squared)`%** of the variation in price (R² = `r round(final_fit$r.squared, 3)`, adjusted R² = `r round(final_fit$adj.r.squared, 3)`). Its residual standard error is about **`r dollar(round(final_fit$sigma, -1))`**, which is the typical size of a prediction error.
+
+### Checking the model
+
+```{r residuals, fig.width = 5, fig.show = "hold", out.width = "49%", fig.cap = "Figure 4: Residuals against fitted values (left) and the distribution of residuals (right)."}
+p1 <- ggplot(resid, aes(x = .fitted, y = .resid)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = 0, colour = "red", linetype = "dashed") +
+  scale_x_continuous(labels = scales::dollar) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "Residuals vs fitted values", x = "Fitted price", y = "Residual") +
+  theme_minimal()
+
+p2 <- ggplot(resid, aes(x = .resid)) +
+  geom_histogram(bins = 30, fill = "steelblue", colour = "white") +
+  scale_x_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(title = "Distribution of residuals", x = "Residual", y = "Count") +
+  theme_minimal()
+
+p1
+p2
+```
+
+Figure 4 shows that the residuals are centred on zero and roughly symmetric, so the model is not consistently over- or under-predicting. However, the residuals spread out more for expensive houses, and there is a slight curve at the highest fitted prices. This means the assumption of constant variance does not fully hold, and the model is least reliable for the most expensive houses.
+
+## Discussion
+
+### What we found
+
+Quality and size most strongly drive house prices in Ames, with age a weaker but clear third. A key lesson was that the effect of a feature depends on what else is in the model: bedrooms, bathrooms and remodelling all looked useful on their own, but their apparent effects largely disappeared or reversed once size, quality and age were accounted for.
+
+### Assumptions and limitations
+
+- **Linearity and constant variance.** We assumed each feature has a straight-line effect on price. The widening residuals for expensive houses suggest this is only approximately true. A quick check fitting the same model to log(price) raised R² to about `r round(r2_log, 2)`, suggesting a log scale may suit the data better.
+- **Correlated predictors.** Area and bedrooms are correlated (r = `r round(cor_area_bed, 2)`), so their separate effects are harder to estimate precisely and should be read as "holding the other fixed", not as the effect of building an extra room.
+- **Missing variables.** We did not include location (neighbourhood), lot size or garage size. Location is well known to matter for house prices and probably explains much of the remaining variation.
+- **Subjective ratings.** Overall quality and condition are judgements made by an assessor, not measurements, and may be applied inconsistently.
+- **Generalisability.** The data covers one small Midwestern college town from 2006 to 2010, a period that includes the 2008 financial crisis. The dollar values are not adjusted for inflation and should not be applied to other cities or to today's market.
+- **Association, not causation.** This is observational data, so the model shows associations. For example, it does not prove that adding a kitchen would lower a house's value.
+
+### Future work
+
+With more time, we would model log(price) to deal with the uneven spread, add neighbourhood and lot size as predictors, and test for interactions (for example, whether the value of extra space depends on quality). We would also split the data into training and testing sets to measure how well the model predicts houses it has not seen, rather than only how well it fits the data it was built on.
+
+### Ethical considerations
+
+The data contains no names, but real sales could in principle be matched to public records, so we used it only in aggregate. More broadly, models like ours are used in automated property valuation. If such a model left out location, or if location reflected past discrimination in housing, it could undervalue houses in some communities. Any real use of a price model should be checked for this kind of bias.
+
+## Conclusion
+
+House prices in Ames are best explained by a house's quality and size, followed by its age. Our final model, using area, bedrooms, overall quality, kitchens and year built, explains about `r round(100 * final_fit$r.squared)`% of the variation in sale prices with a typical error of around `r dollar(round(final_fit$sigma, -3))`. It works best for typical houses and is least reliable for the most expensive ones.
+
+## GitHub repository
+
+[ADD LINK TO YOUR TEAM'S GITHUB REPOSITORY HERE]
+
+## GenAI disclosure
+
+[DESCRIBE ANY GENERATIVE AI TOOLS YOUR TEAM USED, E.G. TOOL NAME AND VERSION]
+
+[DESCRIBE WHAT THEY WERE USED FOR, E.G. DRAFTING TEXT, DEBUGGING CODE OR EXPLAINING CONCEPTS]
+
+[DESCRIBE HOW THE TEAM CHECKED AND EDITED THE OUTPUT]
+
+## References
+
+De Cock, Dean. "Ames, Iowa: Alternative to the Boston housing data as an end of semester regression project." Journal of Statistics Education 19.3 (2011).
+
+https://www.openintro.org/data/index.php?data=ames (opened November 3rd 2026)
