@@ -70,7 +70,7 @@ cor_area_bed <- cor(data$area, data$bedrooms)
 
 full_lm  <- lm(price ~ area + bedrooms + Overall.Qual + Overall.Cond + kitchens + bathrooms,
                data = data)
-final_lm <- lm(price ~ area + bedrooms + Overall.Qual + kitchens, data = data)
+final_lm <- lm(price ~ area + bedrooms + Overall.Qual + kitchens + Year.Built, data = data)
 
 final_coef <- tidy(final_lm)
 final_fit  <- glance(final_lm)
@@ -280,9 +280,10 @@ final_coef %>%
 
 **Why negative?** The model already controls for area. For two houses of the *same size*, more bedrooms means smaller rooms. A second kitchen often signals a house split into flats or an older conversion, which buyers may value less.
 
-The intercept (-$55,321) has no real meaning, since no house has zero area or a negative price.
+The intercept (-$970,470) has no real meaning, since no house has zero area or was built in year 0.
 
-**R² = 0.747**: the model explains about **75%** of the variation in price (the full six-variable model gave 0.747 too, so the dropped variables added nothing.
+**R² = 0.768**: the model explains about **77%** of the variation in price.
+
 ---
 
 # Checking the model
@@ -313,7 +314,7 @@ ggplot(resid, aes(x = .resid)) +
 ]
 
 - Residuals are centred on zero and roughly symmetric, but **spread out more for expensive houses**
-- Typical prediction error (residual standard error): about **$40,240**
+- Typical prediction error (residual standard error): about **$38,550**
 
 ---
 
@@ -323,7 +324,7 @@ ggplot(resid, aes(x = .resid)) +
 ### What we found
 
 - **Quality and size** drive house prices in Ames most strongly
-- Together, area, bedrooms, kitchens, quality and year built explain about **75%** of price variation
+- Together, area, bedrooms, kitchens, quality and year built explain about **77%** of price variation
 - Newer houses sell for more, but less strongly than size
 - More bedrooms or kitchens *at the same size* go with lower prices
 ]
@@ -331,7 +332,7 @@ ggplot(resid, aes(x = .resid)) +
 .pull-right[
 ### Limitations
 
-- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 25%
+- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 23%
 - Wider spread for expensive houses: a log-price model might fit better
 - Bedrooms and area are correlated, which makes their separate effects harder to read
 - Only data from one town and sales are from 2006 to 2010 only: results may not generalise
