@@ -268,11 +268,7 @@ House prices in Ames are best explained by a house's quality and size, followed 
 
 ## GenAI disclosure
 
-[DESCRIBE ANY GENERATIVE AI TOOLS YOUR TEAM USED, E.G. TOOL NAME AND VERSION]
-
-[DESCRIBE WHAT THEY WERE USED FOR, E.G. DRAFTING TEXT, DEBUGGING CODE OR EXPLAINING CONCEPTS]
-
-[DESCRIBE HOW THE TEAM CHECKED AND EDITED THE OUTPUT]
+We used claude to improve the clarity of our writing and also explain certain code for our project development. We did not copy anything from claude directly, and every result was compared with the lecture and workshop materials.
 
 ## References
 
