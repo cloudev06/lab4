@@ -40,6 +40,5 @@ There will be two check-in points where you will have a discussion with a tutor 
 
 ## Check-in 2 (week 10)
 
-- item 1
-- item 2
-- etc.
+- More Graphs
+- Working on slides
