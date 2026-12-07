@@ -308,11 +308,7 @@ Median prices differ clearly across neighbourhoods (Figure 6), so location is li
 
 ### Multiple regression model
 
-<<<<<<< HEAD
 Overall condition (p `r p_fmt(p_of_main("Overall.Cond"))`) was `r sig_word(p_of_main("Overall.Cond"))`, and above-grade bathrooms (p `r p_fmt(p_of_main("AbvGr.Bathrooms"))`) was `r sig_word(p_of_main("AbvGr.Bathrooms"))`. Condition also overlaps with quality (r = `r round(cor_qual_cond, 2)`), so we dropped it from the final model. We replaced above-grade bathrooms with total bathrooms, which includes basement bathrooms. Our final model is:
-=======
-Our first model explored core main-house and kitchen-bath features. Both overall condition (p `r ifelse(p_of_main("Overall.Cond") < 0.001, "< 0.001", paste("=", round(p_of_main("Overall.Cond"), 3)))`) and above-grade bathrooms (p `r ifelse(p_of_main("AbvGr.Bathrooms") < 0.001, "< 0.001", paste("=", round(p_of_main("AbvGr.Bathrooms"), 3)))`) were significant at the 5% level. For the final model we dropped overall condition because it overlaps strongly with overall quality. And we replaced above-grade bathrooms with total bathrooms so that basement bathrooms are counted, and added basement, attached garage, outdoor space and neighbourhood terms. Our final model is:
->>>>>>> fee454420142abe1942c0b995f57af8191ce0e99
 
 $$
 \begin{aligned}
@@ -426,11 +422,7 @@ https://github.com/cloudev06/lab4
 
 ## GenAI disclosure
 
-<<<<<<< HEAD
 We used Claude to improve the clarity of our writing and to explain some code. We did not copy anything directly, and we checked every result against the lecture and workshop materials.
-=======
-We used claude to improve the clarity of our writing and also explain certain code for our project development. We did not copy anything from claude directly, and every result was compared with the lecture and workshop materials.
->>>>>>> fee454420142abe1942c0b995f57af8191ce0e99
 
 ## Appendix
 
