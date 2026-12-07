@@ -334,7 +334,7 @@ final_coef %>%
   filter(term %in% key_terms) %>%
   format_coef_table() %>%
   kable(col.names = c("Term", "Estimate ($)", "Std. error", "t", "p-value"),
-        caption = "Table 1: Key coefficients of the final model. The full table is in the Appendix.")
+        caption = "Table 1: Key coefficients of the final model.")
 ```
 
 The final model has `r n_terms` coefficients once neighbourhood and the category indicators are counted, and `r n_sig` of them are significant at the 5% level. Holding the other features constant:
@@ -432,15 +432,6 @@ https://github.com/cloudev06/lab4
 ## GenAI disclosure
 
 We used claude to improve the clarity of our writing and also explain certain code for our project development. We did not copy anything from claude directly, and every result was compared with the lecture and workshop materials.
-
-## Appendix
-
-```{r appendix-table}
-final_coef %>%
-  format_coef_table() %>%
-  kable(col.names = c("Term", "Estimate ($)", "Std. error", "t", "p-value"),
-        caption = "Table 3: Full coefficient table of the final model, including neighbourhood and category indicators.")
-```
 
 ## References
 
