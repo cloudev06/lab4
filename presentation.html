@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="" xml:lang="">
+  <head>
+    <title>What affects house prices in Ames, Iowa?</title>
+    <meta charset="utf-8" />
+    <meta name="author" content="Team 40   Kajika, Dominik, Jadee, Myles &amp; Dang" />
+    <meta name="date" content="2026-12-07" />
+    <script src="libs/header-attrs-2.32/header-attrs.js"></script>
+    <link rel="stylesheet" href="xaringan-themer.css" type="text/css" />
+  </head>
+  <body>
+    <textarea id="source">
+class: center, middle, inverse, title-slide
+
+.title[
+# What affects house prices in Ames, Iowa?
+]
+.subtitle[
+## IDS Group Project
+]
+.author[
+### Team 40 <br> Kajika, Dominik, Jadee, Myles &amp; Dang
+]
+.institute[
+### University of Edinburgh
+]
+.date[
+### 2026-12-07
+]
+
+---
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+class: center, middle
+
+## How much do features of a house affect its sale price in Ames, Iowa?
+
+---
+
+# Our question and data
+
+**Which features of a house are linked to its sale price, and by how much, holding the other features fixed?**
+
+- **Data:** 2,658 house sales in Ames, Iowa, 2006-2010 (Ames Assessor's Office; De Cock, 2011)
+- **Kept:** normal and partial (new-build) sales
+- **Response:** sale price in US dollars
+- **Features:** size, quality, age, bathrooms, basement, garage, heating and air conditioning, neighbourhood
+- **Two aims:** how well can we predict price for unseen houses, and does location add anything beyond the house itself?
+
+---
+
+# Our approach
+
+1. **Explore** each feature against price
+2. **Fit** a multiple linear regression (start with area only, then add features)
+3. **Check** residuals for linearity and constant spread
+4. **Compare** the model with and without neighbourhood
+5. **Test** on unseen data: 80% train, 20% test
+
+---
+
+# Prices are right-skewed
+
+.pull-left[
+&lt;img src="presentation_files/figure-html/price-density-1.png" alt="" width="100%" /&gt;
+]
+
+.pull-right[
+- Median: **$165,000**
+- Mean: **$184,583**
+- Standard deviation: **$79,326**
+
+A few expensive houses pull the mean above the median, so we compare groups using medians.
+]
+
+---
+
+# Size and quality matter most
+
+.pull-left[
+&lt;img src="presentation_files/figure-html/price-area-1.png" alt="" width="100%" /&gt;
+]
+
+.pull-right[
+&lt;img src="presentation_files/figure-html/price-quality-1.png" alt="" width="100%" /&gt;
+]
+
+- Area: r = **0.71**, explains about 51% of price on its own, but spread widens for big houses
+- Quality: r = **0.8**, the strongest single link
+
+---
+
+# Age and location
+
+.pull-left[
+&lt;img src="presentation_files/figure-html/price-age-1.png" alt="" width="100%" /&gt;
+]
+
+.pull-right[
+&lt;img src="presentation_files/figure-html/price-nbhd-1.png" alt="" width="100%" /&gt;
+]
+
+- Older houses sell for less (r = -0.56); median prices differ clearly between neighbourhoods
+
+---
+
+# Final model
+
+&lt;table&gt;
+ &lt;thead&gt;
+  &lt;tr&gt;
+   &lt;th style="text-align:left;"&gt; Term &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; Estimate ($) &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; Std. error &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; t &lt;/th&gt;
+   &lt;th style="text-align:left;"&gt; p-value &lt;/th&gt;
+  &lt;/tr&gt;
+ &lt;/thead&gt;
+&lt;tbody&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Intercept &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 18051.8 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 12279.1 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1.47 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; 0.142 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Area (per sq ft) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 47.2 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 2.2 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 21.05 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; &amp;lt; 0.001 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Bedrooms &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -1831.6 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1002.9 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -1.83 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; 0.068 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Overall quality (per point) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 11711.9 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 800.4 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 14.63 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; &amp;lt; 0.001 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Total bathrooms &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 4443.7 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1189.4 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 3.74 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; &amp;lt; 0.001 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; House age at sale (per year) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -89.8 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 53.0 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; -1.70 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; 0.09 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Outdoor living area (per sq ft) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 18.9 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 4.5 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 4.16 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; &amp;lt; 0.001 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Total basement area (per sq ft) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 10.3 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 2.2 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 4.69 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; &amp;lt; 0.001 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Finished basement area (per sq ft) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 12.4 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 1.8 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 6.95 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; &amp;lt; 0.001 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; Attached garage area (per sq ft) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 42.4 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 5.4 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 7.85 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; &amp;lt; 0.001 &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+
+- Holding other features fixed: +1 point of quality adds about **$11,712**; +1 year of age lowers about **$90**
+- Bedrooms lowers **$1,832** each: at the *same area*, more bedrooms means smaller rooms
+- R² = **0.866**, typical error about **$29,360**
+
+---
+
+# Checking the model
+
+.pull-left[
+&lt;img src="presentation_files/figure-html/resid-fitted-1.png" alt="" width="100%" /&gt;
+]
+
+.pull-right[
+&lt;img src="presentation_files/figure-html/resid-hist-1.png" alt="" width="100%" /&gt;
+]
+
+- Residuals are centred on zero, but **spread out for expensive houses**, so the model is least reliable for them
+
+---
+
+# Does location help? Can we predict?
+
+.pull-left[
+&lt;table&gt;
+ &lt;thead&gt;
+  &lt;tr&gt;
+   &lt;th style="text-align:left;"&gt; Model &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; R² &lt;/th&gt;
+   &lt;th style="text-align:right;"&gt; Adj. R² &lt;/th&gt;
+   &lt;th style="text-align:left;"&gt; Resid. SE &lt;/th&gt;
+  &lt;/tr&gt;
+ &lt;/thead&gt;
+&lt;tbody&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; 1. Baseline (area only) &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.509 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.509 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; $55,581 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; 2. Core main-house model &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.807 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.805 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; $35,016 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; 3. Final model without neighbourhood &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.841 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.839 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; $31,860 &lt;/td&gt;
+  &lt;/tr&gt;
+  &lt;tr&gt;
+   &lt;td style="text-align:left;"&gt; 4. Final model with neighbourhood &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.866 &lt;/td&gt;
+   &lt;td style="text-align:right;"&gt; 0.863 &lt;/td&gt;
+   &lt;td style="text-align:left;"&gt; $29,362 &lt;/td&gt;
+  &lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+]
+
+.pull-right[
+- Adding neighbourhood: adjusted R² **0.839 to 0.863**
+- Test RMSE **$28,605** vs training RMSE **$29,384**
+- Test MAE **$17,685**
+- Similar train and test errors: no sign of serious overfitting
+]
+
+---
+
+# Conclusions and limitations
+
+.pull-left[
+### What we found
+- **Quality and size** are most strongly linked to price, then age
+- Neighbourhood adds explanatory power beyond house features
+- The model explains about **87%** of price variation and holds up on unseen houses
+]
+
+.pull-right[
+### Limitations
+- Unequal spread for expensive houses: `log(price)` may fit better
+- One random train/test split
+- Quality ratings are subjective
+- Associations only, not causal; one town, 2006-2010
+]
+
+---
+
+# References and GenAI use
+
+- De Cock, D. (2011). Ames, Iowa: Alternative to the Boston housing data as an end of semester regression project. *Journal of Statistics Education, 19*(3).
+- OpenIntro. *Ames housing data*. https://www.openintro.org/data/index.php?data=ames
+
+We used Claude to improve the clarity of our writing and explain code. We did not copy anything directly, and all results were checked against course materials.
+    </textarea>
+<style data-target="print-only">@media screen {.remark-slide-container{display:block;}.remark-slide-scaler{box-shadow:none;}}</style>
+<script src="https://remarkjs.com/downloads/remark-latest.min.js"></script>
+<script>var slideshow = remark.create({
+  "ratio": "16:9",
+  "highlightStyle": "github",
+  "countIncrementalSlides": false
+});
+if (window.HTMLWidgets) slideshow.on('afterShowSlide', function (slide) {
+  window.dispatchEvent(new Event('resize'));
+});
+(function(d) {
+  var s = d.createElement("style"), r = d.querySelector(".remark-slide-scaler");
+  if (!r) return;
+  s.type = "text/css"; s.innerHTML = "@page {size: " + r.style.width + " " + r.style.height +"; }";
+  d.head.appendChild(s);
+})(document);
+
+(function(d) {
+  var el = d.getElementsByClassName("remark-slides-area");
+  if (!el) return;
+  var slide, slides = slideshow.getSlides(), els = el[0].children;
+  for (var i = 1; i < slides.length; i++) {
+    slide = slides[i];
+    if (slide.properties.continued === "true" || slide.properties.count === "false") {
+      els[i - 1].className += ' has-continuation';
+    }
+  }
+  var s = d.createElement("style");
+  s.type = "text/css"; s.innerHTML = "@media print { .has-continuation { display: none; } }";
+  d.head.appendChild(s);
+})(document);
+// delete the temporary CSS (for displaying all slides initially) when the user
+// starts to view slides
+(function() {
+  var deleted = false;
+  slideshow.on('beforeShowSlide', function(slide) {
+    if (deleted) return;
+    var sheets = document.styleSheets, node;
+    for (var i = 0; i < sheets.length; i++) {
+      node = sheets[i].ownerNode;
+      if (node.dataset["target"] !== "print-only") continue;
+      node.parentNode.removeChild(node);
+    }
+    deleted = true;
+  });
+})();
+// add `data-at-shortcutkeys` attribute to <body> to resolve conflicts with JAWS
+// screen reader (see PR #262)
+(function(d) {
+  let res = {};
+  d.querySelectorAll('.remark-help-content table tr').forEach(tr => {
+    const t = tr.querySelector('td:nth-child(2)').innerText;
+    tr.querySelectorAll('td:first-child .key').forEach(key => {
+      const k = key.innerText;
+      if (/^[a-z]$/.test(k)) res[k] = t;  // must be a single letter (key)
+    });
+  });
+  d.body.setAttribute('data-at-shortcutkeys', JSON.stringify(res));
+})(document);
+(function() {
+  "use strict"
+  // Replace <script> tags in slides area to make them executable
+  var scripts = document.querySelectorAll(
+    '.remark-slides-area .remark-slide-container script'
+  );
+  if (!scripts.length) return;
+  for (var i = 0; i < scripts.length; i++) {
+    var s = document.createElement('script');
+    var code = document.createTextNode(scripts[i].textContent);
+    s.appendChild(code);
+    var scriptAttrs = scripts[i].attributes;
+    for (var j = 0; j < scriptAttrs.length; j++) {
+      s.setAttribute(scriptAttrs[j].name, scriptAttrs[j].value);
+    }
+    scripts[i].parentElement.replaceChild(s, scripts[i]);
+  }
+})();
+(function() {
+  var links = document.getElementsByTagName('a');
+  for (var i = 0; i < links.length; i++) {
+    if (/^(https?:)?\/\//.test(links[i].getAttribute('href'))) {
+      links[i].target = '_blank';
+    }
+  }
+})();</script>
+
+<script>
+slideshow._releaseMath = function(el) {
+  var i, text, code, codes = el.getElementsByTagName('code');
+  for (i = 0; i < codes.length;) {
+    code = codes[i];
+    if (code.parentNode.tagName !== 'PRE' && code.childElementCount === 0) {
+      text = code.textContent;
+      if (/^\\\((.|\s)+\\\)$/.test(text) || /^\\\[(.|\s)+\\\]$/.test(text) ||
+          /^\$\$(.|\s)+\$\$$/.test(text) ||
+          /^\\begin\{([^}]+)\}(.|\s)+\\end\{[^}]+\}$/.test(text)) {
+        code.outerHTML = code.innerHTML;  // remove <code></code>
+        continue;
+      }
+    }
+    i++;
+  }
+};
+slideshow._releaseMath(document);
+</script>
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+(function () {
+  var script = document.createElement('script');
+  script.type = 'text/javascript';
+  script.src  = 'https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-MML-AM_CHTML';
+  if (location.protocol !== 'file:' && /^https?:/.test(script.src))
+    script.src  = script.src.replace(/^https?:/, '');
+  document.getElementsByTagName('head')[0].appendChild(script);
+})();
+</script>
+  </body>
+</html>

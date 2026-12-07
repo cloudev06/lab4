@@ -1,7 +1,7 @@
 ---
-title: "What affects House Prices in Ames"
+title: "What affects house prices in Ames, Iowa?"
 subtitle: "IDS Group Project"
-author: "Team 40 <br> Jadee, Dominik, Kajika, Dang & Myles"
+author: "Team 40 <br> Kajika, Dominik, Jadee, Myles & Dang"
 institute: "University of Edinburgh"
 date: "`r Sys.Date()`"
 output:
@@ -11,80 +11,203 @@ output:
     nature:
       ratio: "16:9"
       highlightStyle: github
-      highlightLines: true
       countIncrementalSlides: false
 ---
 
 ```{r install-package, include = FALSE, eval = FALSE}
-# Run once in the console if xaringan is not installed
-install.packages("xaringan")
+# Run once in the console if needed
+install.packages(c("xaringan", "xaringanthemer", "tidyverse", "broom", "knitr", "scales"))
 ```
 
-```{r load-packages, include = FALSE}
+```{r load-lib, include = FALSE}
 library(tidyverse)
-library(tidymodels)
+library(broom)
 library(knitr)
 library(xaringanthemer)
 ```
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
-  fig.retina = 3, dpi = 300, fig.width = 6, fig.asp = 0.618,
-  out.width = "80%", echo = FALSE, message = FALSE, warning = FALSE
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.retina = 3, dpi = 300, fig.width = 5, fig.asp = 0.7, out.width = "100%"
 )
 options(scipen = 999)
 ```
+
+```{r theme, include = FALSE}
+style_xaringan(title_slide_background_image = "img/confetti.jpg")
+```
+
 
 ```{r load-data, include = FALSE}
 rawdata <- read_csv("data/ames.csv")
 ```
 
 ```{r prep-data, include = FALSE}
-# Same preparation as the investigation worksheet
 data <- rawdata %>%
-  select(price, area, Year.Built, Yr.Sold, Year.Remod.Add, Bedroom.AbvGr,
-         Overall.Qual, Overall.Cond, Garage.Cars, Fireplaces, Kitchen.AbvGr,
-         Full.Bath, Half.Bath) %>%
-  rename(bedrooms = Bedroom.AbvGr, kitchens = Kitchen.AbvGr) %>%
+  filter(Sale.Condition %in% c("Normal", "Partial")) %>%
+  
+  select(
+    price, Yr.Sold, Neighborhood, Overall.Qual, Overall.Cond, 
+    Year.Built, Year.Remod.Add, Functional,
+    area, X1st.Flr.SF, X2nd.Flr.SF, House.Style, Bedroom.AbvGr,
+    Central.Air, Heating.QC, Foundation, Kitchen.Qual, 
+    Full.Bath, Half.Bath, Wood.Deck.SF, Open.Porch.SF,
+    Total.Bsmt.SF, BsmtFin.SF.1, BsmtFin.Type.1, Bsmt.Qual, Bsmt.Full.Bath,
+    Garage.Type, Garage.Area, Garage.Cars, Garage.Finish
+  ) %>%
+  
   mutate(
-    Remod.Year.Vs.Year.Sold  = Yr.Sold - Year.Remod.Add,
-    Remod.Year.Vs.Year.Built = Year.Remod.Add - Year.Built,
-    If.Remodelled = case_when(
-      Remod.Year.Vs.Year.Built == 0 ~ "No",
-      Remod.Year.Vs.Year.Built > 0  ~ "Yes"
-    ),
-    bathrooms = Full.Bath + 0.5 * Half.Bath
+    across(c(Total.Bsmt.SF, BsmtFin.SF.1, Bsmt.Full.Bath, 
+             Garage.Area, Garage.Cars, Wood.Deck.SF, Open.Porch.SF), ~replace_na(., 0)),
+    across(c(BsmtFin.Type.1, Bsmt.Qual, Garage.Type, Garage.Finish), ~replace_na(., "None"))
+  ) %>%
+  
+  mutate(
+    House.Age.At.Sale   = Yr.Sold - Year.Built,
+    Years.Since.Remod   = Yr.Sold - Year.Remod.Add,
+    If.Remodelled       = if_else(Year.Remod.Add > Year.Built, "Yes", "No"),
+    AbvGr.Bathrooms     = Full.Bath + 0.5 * Half.Bath,
+    Total.Bathrooms     = AbvGr.Bathrooms + Bsmt.Full.Bath,
+    Outdoor.Living.SF   = Wood.Deck.SF + Open.Porch.SF,
+    
+    Is.Attached.Garage  = if_else(Garage.Type == "Attchd", 1, 0),
+    Attchd.Garage.Area  = if_else(Garage.Type == "Attchd", Garage.Area, 0),
+    Attchd.Garage.Cars  = if_else(Garage.Type == "Attchd", Garage.Cars, 0),
+    Attchd.Garage.Finish = if_else(Garage.Type == "Attchd", Garage.Finish, "None")
+  ) %>%
+  
+  rename(bedrooms = Bedroom.AbvGr) %>%
+  select(
+    -Yr.Sold, -Year.Built, -Year.Remod.Add,
+    -Full.Bath, -Half.Bath, -Bsmt.Full.Bath,
+    -Wood.Deck.SF, -Open.Porch.SF,
+    -Garage.Type, -Garage.Area, -Garage.Cars, -Garage.Finish
   ) %>%
   na.omit()
+```
 
+```{r analysis, include = FALSE}
+dollar <- scales::dollar
+comma  <- scales::comma
+
+n_houses     <- nrow(data)
 median_price <- median(data$price)
 mean_price   <- mean(data$price)
 sd_price     <- sd(data$price)
-median_area  <- median(data$area)
 
-cor_area  <- cor(data$price, data$area)
-cor_built <- cor(data$price, data$Year.Built)
-cor_remod <- cor(data$price, data$Year.Remod.Add)
-cor_bed   <- cor(data$price, data$bedrooms)
-cor_area_bed <- cor(data$area, data$bedrooms)
+cor_area      <- cor(data$price, data$area)
+cor_qual      <- cor(data$price, data$Overall.Qual)
+cor_age       <- cor(data$price, data$House.Age.At.Sale)
+cor_bath      <- cor(data$price, data$Total.Bathrooms)
+cor_bed       <- cor(data$price, data$bedrooms)
+cor_cond      <- cor(data$price, data$Overall.Cond)
+cor_bsmt      <- cor(data$price, data$Total.Bsmt.SF)
+cor_garage    <- cor(data$price, data$Attchd.Garage.Area)
+cor_area_bed  <- cor(data$area, data$bedrooms)
 
-full_lm  <- lm(price ~ area + bedrooms + Overall.Qual + Overall.Cond + kitchens + bathrooms,
-               data = data)
-final_lm <- lm(price ~ area + bedrooms + Overall.Qual + kitchens + Year.Built, data = data)
+remod_medians <- data %>%
+  group_by(If.Remodelled) %>%
+  summarise(median_price = median(price), .groups = "drop")
+med_remod    <- remod_medians$median_price[remod_medians$If.Remodelled == "Yes"]
+med_no_remod <- remod_medians$median_price[remod_medians$If.Remodelled == "No"]
 
+area_lm <- lm(price ~ area, data = data)
+r2_area <- glance(area_lm)$r.squared
+
+main_lm <- lm(
+  price ~ area + bedrooms + Overall.Qual + Overall.Cond + 
+          Kitchen.Qual + AbvGr.Bathrooms + House.Age.At.Sale + 
+          Central.Air + Heating.QC + Foundation + Functional,
+  data = data
+)
+main_coef <- tidy(main_lm)
+p_of_main <- function(term_name) main_coef$p.value[main_coef$term == term_name]
+p_of_full <- p_of_main
+
+reduced_lm <- lm(
+  price ~ area + bedrooms + Overall.Qual + Kitchen.Qual + 
+          AbvGr.Bathrooms + House.Age.At.Sale + Central.Air,
+  data = data
+)
+r2_reduced <- glance(reduced_lm)$r.squared
+
+final_lm <- lm(
+  price ~ Neighborhood + area + bedrooms + Overall.Qual + 
+          Kitchen.Qual + Total.Bathrooms + House.Age.At.Sale + 
+          Central.Air + Heating.QC + Foundation + Functional + 
+          Outdoor.Living.SF + Total.Bsmt.SF + BsmtFin.SF.1 + Bsmt.Qual + 
+          Attchd.Garage.Area + Attchd.Garage.Finish,
+  data = data
+)
 final_coef <- tidy(final_lm)
 final_fit  <- glance(final_lm)
-coef_of <- function(term_name) final_coef$estimate[final_coef$term == term_name]
+coef_of    <- function(term_name) final_coef$estimate[final_coef$term == term_name]
+direction  <- function(term_name) ifelse(coef_of(term_name) >= 0, "adds", "lowers")
+n_terms    <- nrow(final_coef)
+n_sig      <- sum(final_coef$p.value < 0.05, na.rm = TRUE)
+key_terms  <- c("(Intercept)", "area", "bedrooms", "Overall.Qual", "Total.Bathrooms",
+                "House.Age.At.Sale", "Outdoor.Living.SF", "Total.Bsmt.SF",
+                "BsmtFin.SF.1", "Attchd.Garage.Area")
+format_coef_table <- function(coefs) {
+  coefs %>%
+    mutate(
+      term = recode(term,
+        "(Intercept)"        = "Intercept",
+        "area"               = "Area (per sq ft)",
+        "bedrooms"           = "Bedrooms",
+        "Overall.Qual"       = "Overall quality (per point)",
+        "Total.Bathrooms"    = "Total bathrooms",
+        "House.Age.At.Sale"  = "House age at sale (per year)",
+        "Outdoor.Living.SF"  = "Outdoor living area (per sq ft)",
+        "Total.Bsmt.SF"      = "Total basement area (per sq ft)",
+        "BsmtFin.SF.1"       = "Finished basement area (per sq ft)",
+        "Attchd.Garage.Area" = "Attached garage area (per sq ft)"),
+      across(c(estimate, std.error), ~ round(.x, 1)),
+      statistic = round(statistic, 2),
+      p.value = ifelse(p.value < 0.001, "< 0.001", as.character(round(p.value, 3)))
+    )
+}
 
 resid <- augment(final_lm, data = data)
 
-dollar <- scales::dollar
+no_nbhd_lm <- update(final_lm, . ~ . - Neighborhood)
+no_nbhd_fit <- glance(no_nbhd_lm)
+
+models_comparison <- bind_rows(
+  glance(area_lm)    %>% mutate(Model = "1. Baseline (area only)"),
+  glance(main_lm)    %>% mutate(Model = "2. Core main-house model"),
+  glance(no_nbhd_lm) %>% mutate(Model = "3. Final model without neighbourhood"),
+  glance(final_lm)   %>% mutate(Model = "4. Final model with neighbourhood")
+) %>%
+  select(Model, r.squared, adj.r.squared, sigma)
+
+set.seed(123)
+train_idx  <- sample(seq_len(nrow(data)), size = floor(0.8 * nrow(data)))
+train_data <- data[train_idx, ]
+test_data  <- data[-train_idx, ]
+
+train_lm <- update(final_lm, data = train_data)
+
+cat_vars <- c("Neighborhood", "Kitchen.Qual", "Central.Air", "Heating.QC",
+              "Foundation", "Functional", "Bsmt.Qual", "Attchd.Garage.Finish")
+test_eval <- test_data
+for (v in cat_vars) {
+  test_eval <- test_eval[test_eval[[v]] %in% train_data[[v]], ]
+}
+
+train_rmse <- sqrt(mean(residuals(train_lm)^2))
+test_preds <- predict(train_lm, newdata = test_eval)
+test_rmse  <- sqrt(mean((test_eval$price - test_preds)^2))
+test_mae   <- mean(abs(test_eval$price - test_preds))
+gap_pct    <- round(100 * abs(test_rmse / train_rmse - 1))
+gap_word   <- ifelse(test_rmse >= train_rmse, "higher", "lower")
 ```
 
-```{r theme, include = FALSE}
-style_xaringan(
-  title_slide_background_image = "img/confetti.jpg"
-)
+
+```{r plot-theme, include = FALSE}
+th <- theme_minimal(base_size = 12)
+blue <- "steelblue"
 ```
 
 class: center, middle
@@ -93,228 +216,160 @@ class: center, middle
 
 ---
 
-# Our question
+# Our question and data
 
-**Which characteristics of a house best explain its sale price?**
+**Which features of a house are linked to its sale price, and by how much, holding the other features fixed?**
 
-We looked at:
-
-- **Size**: living area, bedrooms, bathrooms, kitchens
-- **Age**: year built, year sold
-- **Renovation**: whether and when the house was remodelled
-- **Quality**: overall quality and condition ratings (from 1 to 10)
-]
+- **Data:** `r comma(n_houses)` house sales in Ames, Iowa, 2006-2010 (Ames Assessor's Office; De Cock, 2011)
+- **Kept:** normal and partial (new-build) sales
+- **Response:** sale price in US dollars
+- **Features:** size, quality, age, bathrooms, basement, garage, heating and air conditioning, neighbourhood
+- **Two aims:** how well can we predict price for unseen houses, and does location add anything beyond the house itself?
 
 ---
 
-# Our approach:
+# Our approach
 
-**1. Explore each variable against price**
-- Look at each variable on its own, plotted against price, to see which ones seem to be linked to price
-- This helps us see whether price goes up or down as that variable changes, and how strong the link is
-
-**2. Fit a multiple linear regression**
-- Build one model that uses all the variables together to predict price
-- This tells us how much price changes when one variable changes, while the other variables stay the same
-
-**3. Keep only the significant predictors**
-- Remove the variables that don't really help predict price (their p-value is above 0.05)
-- This leaves us with a simpler model that is easier to understand and explain
-
-**4. Check the model using residuals**
-- Residuals are the gaps between the real prices and the prices our model predicted
-- We plot them to check that the model's mistakes look random and are spread evenly, and that a straight line is a good fit for the data
+1. **Explore** each feature against price
+2. **Fit** a multiple linear regression (start with area only, then add features)
+3. **Check** residuals for linearity and constant spread
+4. **Compare** the model with and without neighbourhood
+5. **Test** on unseen data: 80% train, 20% test
 
 ---
 
-# The data
-
-- Ames Housing data: **2,928 house sales** in Ames, Iowa from 2006 to 2010, after removing rows with missing values (NA).
-
-- **Variables we created:**
-  - `bathrooms` = full baths + 0.5 × half baths (a half bath has a toilet and sink but no bath or shower).
-  - We made this so when exploring bathrooms, we can account for "half bathrooms" too.
-  
-  - `If.Remodelled`: "Yes" if the remodel year differs from the build year.
-  - This let us see if remodeling the house has any effect on house price.
-  
-  - Years between building and remodeling, and between remodeling and sale
-  - Lets us see if the time between the house being built and remodeled has any effect.
-
----
-
-# How are house prices distributed?
+# Prices are right-skewed
 
 .pull-left[
-```{r price-density, out.width = "100%", fig.width = 5}
+```{r price-density}
 ggplot(data, aes(x = price)) +
   geom_density(fill = "lightblue", alpha = 0.6) +
-  geom_vline(xintercept = median_price, colour = "red",
-             linewidth = 1, linetype = "dashed") +
-  geom_vline(xintercept = mean_price, colour = "orange",
-             linewidth = 1, linetype = "dashed") +
-  scale_x_continuous(breaks = seq(0, max(data$price), by = 100000),
-                     labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
-  labs(title = "Density of house prices",
-       subtitle = "Red = median, orange = mean",
-       x = "House price ($)", y = "Density") +
-  theme_minimal()
+  geom_vline(xintercept = median_price, colour = "red", linetype = "dashed") +
+  geom_vline(xintercept = mean_price, colour = "orange", linetype = "dashed") +
+  scale_x_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(subtitle = "Red = median, orange = mean", x = "Sale price", y = "Density") + th
 ```
 ]
 
 .pull-right[
-- Median price: **$160,000**
-- Mean price: **$180,799**
-- Standard deviation: **$79,911**
+- Median: **`r dollar(median_price)`**
+- Mean: **`r dollar(round(mean_price))`**
+- Standard deviation: **`r dollar(round(sd_price))`**
 
-<br>
-
-Prices are **right-skewed**: most houses sell for moderate prices, while a small number of very expensive houses pull the mean above the median.
+A few expensive houses pull the mean above the median, so we compare groups using medians.
 ]
 
 ---
 
-# Remodelled vs not remodelled
-
-```{r price-remodelled, out.width = "70%", fig.width = 7}
-ggplot(data, aes(x = If.Remodelled, y = price)) +
-  geom_boxplot(fill = "darkmagenta", alpha = 0.6) +
-  scale_y_continuous(labels = scales::dollar) +
-  labs(title = "Remodelled vs not remodelled",
-       x = "Has the house been remodelled?", y = "House price") +
-  theme_minimal()
-```
-
----
-
-# Do more bedrooms mean a higher price?
-
-```{r price-bedrooms, out.width = "70%", fig.width = 7}
-ggplot(data, aes(x = factor(bedrooms), y = price)) +
-  geom_boxplot(fill = "yellow", colour = "red", alpha = 0.5) +
-  scale_y_continuous(labels = scales::dollar) +
-  labs(title = "House price vs bedrooms",
-       x = "Number of bedrooms", y = "House price") +
-  theme_minimal()
-```
-
-r = 0.14
-
----
-
-# Bigger houses sell for more
+# Size and quality matter most
 
 .pull-left[
-```{r price-area, out.width = "100%", fig.width = 5}
+```{r price-area}
 ggplot(data, aes(x = area, y = price)) +
-  geom_point(colour = "steelblue", size = 1.5, alpha = 0.4) +
-  geom_smooth(method = "lm", se = TRUE, colour = "red") +
-  scale_y_continuous(labels = scales::dollar) +
-  labs(title = "House price vs living area",
-       x = "Above-ground living area (sq ft)", y = "House price") +
-  theme_minimal()
+  geom_point(colour = blue, alpha = 0.3) +
+  geom_smooth(method = "lm", colour = "red") +
+  scale_y_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(x = "Living area (sq ft)", y = "Sale price") + th
 ```
 ]
 
 .pull-right[
-- Strongest single relationship we found: correlation **r = 0.71**
-
-- On its own, area explains about **50%** of the variation in price
-
-- Spread gets wider for larger houses (a "cone" shape), so big houses are harder to predict
+```{r price-quality}
+ggplot(data, aes(x = factor(Overall.Qual), y = price)) +
+  geom_boxplot(fill = blue, alpha = 0.5) +
+  scale_y_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(x = "Overall quality (1-10)", y = "Sale price") + th
+```
 ]
+
+- Area: r = **`r round(cor_area, 2)`**, explains about `r round(100 * r2_area)`% of price on its own, but spread widens for big houses
+- Quality: r = **`r round(cor_qual, 2)`**, the strongest single link
 
 ---
 
-# Newer houses sell for more
+# Age and location
 
 .pull-left[
-```{r price-built, out.width = "100%", fig.width = 5}
-ggplot(data, aes(x = Year.Built, y = price)) +
-  geom_point(colour = "darkgreen", size = 1.5, alpha = 0.4) +
-  geom_smooth(method = "lm", se = TRUE, colour = "red") +
-  scale_y_continuous(labels = scales::dollar) +
-  labs(title = "House price vs year built",
-       x = "Year built", y = "House price") +
-  theme_minimal()
+```{r price-age}
+ggplot(data, aes(x = House.Age.At.Sale, y = price)) +
+  geom_point(colour = blue, alpha = 0.3) +
+  geom_smooth(method = "lm", colour = "red") +
+  scale_y_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(x = "House age at sale (years)", y = "Sale price") + th
 ```
 ]
 
 .pull-right[
-- Year built: r = 0.56
-- Year built variable has a weaker link to price than area (not as relevant)
+```{r price-nbhd, fig.asp = 1}
+data %>% add_count(Neighborhood) %>% filter(n >= 30) %>%
+  ggplot(aes(x = reorder(Neighborhood, price, FUN = median), y = price)) +
+  geom_boxplot(fill = blue, alpha = 0.5) + coord_flip() +
+  scale_y_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(x = NULL, y = "Sale price") + th
+```
 ]
 
----
-
-class: inverse, center, middle
-
-# Putting it together: multiple regression
+- Older houses sell for less (r = `r round(cor_age, 2)`); median prices differ clearly between neighbourhoods
 
 ---
 
-# Our final model
-
-We started with area, bedrooms, overall quality, overall condition, year built, kitchens and bathrooms. **Overall condition and bathrooms were not significant** at the 5% level, so we dropped them.
+# Final model
 
 ```{r final-model-table}
 final_coef %>%
-  mutate(
-    term = recode(term,
-      "(Intercept)" = "Intercept", "area" = "Area (per sq ft)",
-      "bedrooms" = "Bedrooms", "Overall.Qual" = "Overall quality (per point)",
-      "kitchens" = "Kitchens",
-      "Year.Built" = "Year Built"),
-    across(c(estimate, std.error), ~ round(.x, 1)),
-    statistic = round(statistic, 2),
-    p.value = ifelse(p.value < 0.001, "< 0.001", as.character(round(p.value, 3)))
-  ) %>%
-  kable(format = "html",
-        col.names = c("Term", "Estimate ($)", "Std. error", "t", "p-value"))
+  filter(term %in% key_terms) %>%
+  format_coef_table() %>%
+  kable(format = "html", col.names = c("Term", "Estimate ($)", "Std. error", "t", "p-value"))
 ```
 
-<br>
-
----
-# What the coefficients tell us
-
-**Why negative?** The model already controls for area. For two houses of the *same size*, more bedrooms means smaller rooms. A second kitchen often signals a house split into flats or an older conversion, which buyers may value less.
-
-The intercept (-$970,470) has no real meaning, since no house has zero area or was built in year 0.
-
-**R² = 0.768**: the model explains about **77%** of the variation in price.
+- Holding other features fixed: +1 point of quality `r direction("Overall.Qual")` about **`r dollar(abs(round(coef_of("Overall.Qual"))))`**; +1 year of age `r direction("House.Age.At.Sale")` about **`r dollar(abs(round(coef_of("House.Age.At.Sale"))))`**
+- Bedrooms `r direction("bedrooms")` **`r dollar(abs(round(coef_of("bedrooms"))))`** each: at the *same area*, more bedrooms means smaller rooms
+- R² = **`r round(final_fit$r.squared, 3)`**, typical error about **`r dollar(round(final_fit$sigma, -1))`**
 
 ---
 
 # Checking the model
 
 .pull-left[
-```{r resid-fitted, out.width = "100%", fig.width = 5}
+```{r resid-fitted}
 ggplot(resid, aes(x = .fitted, y = .resid)) +
-  geom_point(alpha = 0.4) +
+  geom_point(alpha = 0.3) +
   geom_hline(yintercept = 0, colour = "red", linetype = "dashed") +
-  scale_x_continuous(labels = scales::dollar) +
-  scale_y_continuous(labels = scales::dollar) +
-  labs(title = "Residuals vs fitted values",
-       x = "Fitted price", y = "Residual") +
-  theme_minimal()
+  scale_x_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  scale_y_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(x = "Fitted price", y = "Residual") + th
 ```
 ]
 
 .pull-right[
-```{r resid-hist, out.width = "100%", fig.width = 5}
+```{r resid-hist}
 ggplot(resid, aes(x = .resid)) +
-  geom_histogram(bins = 25, fill = "steelblue", colour = "white") +
-  scale_x_continuous(breaks = scales::breaks_width(100000),
-                     labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
-  labs(title = "Distribution of residuals",
-       x = "Residual", y = "Count") +
-  theme_minimal()
+  geom_histogram(bins = 30, fill = blue, colour = "white") +
+  scale_x_continuous(labels = scales::label_dollar(scale = 1e-3, suffix = "k")) +
+  labs(x = "Residual", y = "Count") + th
 ```
 ]
 
-- Residuals are centred on zero and roughly symmetric, but **spread out more for expensive houses**
-- Typical prediction error (residual standard error): about **$38,550**
+- Residuals are centred on zero, but **spread out for expensive houses**, so the model is least reliable for them
+
+---
+
+# Does location help? Can we predict?
+
+.pull-left[
+```{r model-comp}
+models_comparison %>%
+  mutate(across(c(r.squared, adj.r.squared), ~ round(.x, 3)), sigma = dollar(round(sigma))) %>%
+  kable(format = "html", col.names = c("Model", "R²", "Adj. R²", "Resid. SE"))
+```
+]
+
+.pull-right[
+- Adding neighbourhood: adjusted R² **`r round(no_nbhd_fit$adj.r.squared, 3)` to `r round(final_fit$adj.r.squared, 3)`**
+- Test RMSE **`r dollar(round(test_rmse))`** vs training RMSE **`r dollar(round(train_rmse))`**
+- Test MAE **`r dollar(round(test_mae))`**
+- Similar train and test errors: no sign of serious overfitting
+]
 
 ---
 
@@ -322,26 +377,15 @@ ggplot(resid, aes(x = .resid)) +
 
 .pull-left[
 ### What we found
-
-- **Quality and size** drive house prices in Ames most strongly
-- Together, area, bedrooms, kitchens, quality and year built explain about **77%** of price variation
-- Newer houses sell for more, but less strongly than size
-- More bedrooms or kitchens *at the same size* go with lower prices
+- **Quality and size** are most strongly linked to price, then age
+- Neighbourhood adds explanatory power beyond house features
+- The model explains about **`r round(100 * final_fit$r.squared)`%** of price variation and holds up on unseen houses
 ]
 
 .pull-right[
 ### Limitations
-
-- **Location** (neighbourhood) was not included and likely explains much of the remaining ~ 23%
-- Wider spread for expensive houses: a log-price model might fit better
-- Bedrooms and area are correlated, which makes their separate effects harder to read
-- Only data from one town and sales are from 2006 to 2010 only: results may not generalise
+- Unequal spread for expensive houses: `log(price)` may fit better
+- One random train/test split
+- Quality ratings are subjective
+- Associations only, not causal; one town, 2006-2010
 ]
-
----
-
-class: inverse, center, middle
-
-# Thank you!
-
-## Questions?
