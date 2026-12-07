@@ -403,7 +403,7 @@ https://github.com/cloudev06/lab4
 
 ## GenAI disclosure
 
-We used claude to improve the clarity of our writing and we did not copy anything from claude directly; we reviewed every change.
+We used claude to improve the clarity of our writing and also explain certain code for our project development. We did not copy anything from claude directly, and every result was compared with the lecture and workshop materials.
 
 ## Appendix
 
