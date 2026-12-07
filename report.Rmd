@@ -299,7 +299,7 @@ Figure 6 highlights the median price variations across major neighborhoods in Am
 
 ### Multiple regression model
 
-Our first model explored core main-house and kitchen-bath features. Both overall condition (p `r ifelse(p_of_main("Overall.Cond") < 0.001, "< 0.001", paste("=", round(p_of_main("Overall.Cond"), 3)))`) and above-grade bathrooms (p `r ifelse(p_of_main("AbvGr.Bathrooms") < 0.001, "< 0.001", paste("=", round(p_of_main("AbvGr.Bathrooms"), 3)))`) were significant at the 5% level. For the final model we dropped overall condition because [YOUR REASON], replaced above-grade bathrooms with total bathrooms so that basement bathrooms are counted, and added basement, attached garage, outdoor space and neighbourhood terms. Our final model is:
+Our first model explored core main-house and kitchen-bath features. Both overall condition (p `r ifelse(p_of_main("Overall.Cond") < 0.001, "< 0.001", paste("=", round(p_of_main("Overall.Cond"), 3)))`) and above-grade bathrooms (p `r ifelse(p_of_main("AbvGr.Bathrooms") < 0.001, "< 0.001", paste("=", round(p_of_main("AbvGr.Bathrooms"), 3)))`) were significant at the 5% level. For the final model we dropped overall condition because it overlaps strongly with overall quality. And we replaced above-grade bathrooms with total bathrooms so that basement bathrooms are counted, and added basement, attached garage, outdoor space and neighbourhood terms. Our final model is:
 
 $$
 \begin{aligned}
