@@ -5,7 +5,7 @@ output: html_document
 
 ---
 title: "How much do features of a house affect its sale price in Ames, Iowa"
-author: "by Team 40: Kajika, Dominik, Jaydee, Myles & Dang"
+author: "by Team 40: Kajika, Dominik, Jadee, Myles & Dang"
 date: "`r Sys.Date()`"
 output: html_document
 ---
@@ -26,23 +26,54 @@ library(knitr)
 
 ```{r load-data, include = FALSE}
 rawdata <- read_csv("data/ames.csv")
+```
 
+```{r prep-data, include = FALSE}
 data <- rawdata %>%
-  select(price, area, Year.Built, Yr.Sold, Year.Remod.Add, Bedroom.AbvGr,
-         Overall.Qual, Overall.Cond, Garage.Cars, Fireplaces, Kitchen.AbvGr,
-         Full.Bath, Half.Bath) %>% # only desired variables
-  rename(bedrooms = Bedroom.AbvGr) %>%
-  rename(kitchens = Kitchen.AbvGr) %>%
-  mutate(
-    Remod.Year.Vs.Year.Sold = Yr.Sold - Year.Remod.Add,
-    Remod.Year.Vs.Year.Built = Year.Remod.Add - Year.Built,
-    If.Remodelled = case_when(
-      Remod.Year.Vs.Year.Built == 0 ~ "No",
-      Remod.Year.Vs.Year.Built > 0 ~ "Yes"
-    )
+  #normal sales only
+  filter(Sale.Condition %in% c("Normal", "Partial")) %>%
+  
+  #split main, basement and garage
+  select(
+    price, Yr.Sold, Neighborhood, Overall.Qual, Overall.Cond, 
+    Year.Built, Year.Remod.Add, Functional,
+    area, X1st.Flr.SF, X2nd.Flr.SF, House.Style, Bedroom.AbvGr,
+    Central.Air, Heating.QC, Foundation, Kitchen.Qual, 
+    Full.Bath, Half.Bath, Wood.Deck.SF, Open.Porch.SF,
+    Total.Bsmt.SF, BsmtFin.SF.1, BsmtFin.Type.1, Bsmt.Qual, Bsmt.Full.Bath,
+    Garage.Type, Garage.Area, Garage.Cars, Garage.Finish
   ) %>%
+  
+  #clean NAs
   mutate(
-    bathrooms = Full.Bath + (0.5 * Half.Bath)
+    across(c(Total.Bsmt.SF, BsmtFin.SF.1, Bsmt.Full.Bath, 
+             Garage.Area, Garage.Cars, Wood.Deck.SF, Open.Porch.SF), ~replace_na(., 0)),
+    across(c(BsmtFin.Type.1, Bsmt.Qual, Garage.Type, Garage.Finish), ~replace_na(., "None"))
+  ) %>%
+  
+  #add variables
+  mutate(
+    House.Age.At.Sale   = Yr.Sold - Year.Built,
+    Years.Since.Remod   = Yr.Sold - Year.Remod.Add,
+    If.Remodelled       = if_else(Year.Remod.Add > Year.Built, "Yes", "No"),
+    AbvGr.Bathrooms     = Full.Bath + 0.5 * Half.Bath,
+    Total.Bathrooms     = AbvGr.Bathrooms + Bsmt.Full.Bath,
+    Outdoor.Living.SF   = Wood.Deck.SF + Open.Porch.SF,
+    
+    #only attached garages; detached too inconvenient
+    Is.Attached.Garage  = if_else(Garage.Type == "Attchd", 1, 0),
+    Attchd.Garage.Area  = if_else(Garage.Type == "Attchd", Garage.Area, 0),
+    Attchd.Garage.Cars  = if_else(Garage.Type == "Attchd", Garage.Cars, 0),
+    Attchd.Garage.Finish = if_else(Garage.Type == "Attchd", Garage.Finish, "None")
+  ) %>%
+  
+  #drop NAs
+  rename(bedrooms = Bedroom.AbvGr) %>%
+  select(
+    -Yr.Sold, -Year.Built, -Year.Remod.Add,
+    -Full.Bath, -Half.Bath, -Bsmt.Full.Bath,
+    -Wood.Deck.SF, -Open.Porch.SF,
+    -Garage.Type, -Garage.Area, -Garage.Cars, -Garage.Finish
   ) %>%
   na.omit()
 ```
@@ -51,50 +82,64 @@ data <- rawdata %>%
 dollar <- scales::dollar
 comma  <- scales::comma
 
+# 1. Summary statistics
 n_houses     <- nrow(data)
 median_price <- median(data$price)
 mean_price   <- mean(data$price)
 sd_price     <- sd(data$price)
 
-cor_area     <- cor(data$price, data$area)
-cor_qual     <- cor(data$price, data$Overall.Qual)
-cor_built    <- cor(data$price, data$Year.Built)
-cor_bath     <- cor(data$price, data$bathrooms)
-cor_bed      <- cor(data$price, data$bedrooms)
-cor_cond     <- cor(data$price, data$Overall.Cond)
-cor_area_bed <- cor(data$area, data$bedrooms)
+# 2. Key correlations
+cor_area      <- cor(data$price, data$area)
+cor_qual      <- cor(data$price, data$Overall.Qual)
+cor_age       <- cor(data$price, data$House.Age.At.Sale)
+cor_bath      <- cor(data$price, data$Total.Bathrooms)
+cor_bed       <- cor(data$price, data$bedrooms)
+cor_cond      <- cor(data$price, data$Overall.Cond)
+cor_bsmt      <- cor(data$price, data$Total.Bsmt.SF)
+cor_garage    <- cor(data$price, data$Attchd.Garage.Area)
+cor_area_bed  <- cor(data$area, data$bedrooms)
 
+# 3. Remodel price comparison
 remod_medians <- data %>%
   group_by(If.Remodelled) %>%
-  summarise(median_price = median(price))
+  summarise(median_price = median(price), .groups = "drop")
 med_remod    <- remod_medians$median_price[remod_medians$If.Remodelled == "Yes"]
 med_no_remod <- remod_medians$median_price[remod_medians$If.Remodelled == "No"]
 
-# Simple model with area only
+# 4. Model progression (Area -> Main Functional -> Reduced -> Final Functional)
 area_lm <- lm(price ~ area, data = data)
 r2_area <- glance(area_lm)$r.squared
 
-# Full model with all candidate predictors
-full_lm   <- lm(price ~ area + bedrooms + Overall.Qual + Overall.Cond + kitchens + bathrooms,
-                data = data)
-full_coef <- tidy(full_lm)
-p_of_full <- function(term_name) full_coef$p.value[full_coef$term == term_name]
+main_lm <- lm(
+  price ~ area + bedrooms + Overall.Qual + Overall.Cond + 
+          Kitchen.Qual + AbvGr.Bathrooms + House.Age.At.Sale + 
+          Central.Air + Heating.QC + Foundation + Functional,
+  data = data
+)
+main_coef <- tidy(main_lm)
+p_of_main <- function(term_name) main_coef$p.value[main_coef$term == term_name]
+p_of_full <- p_of_main  # Alias for backward compatibility with text
 
-# Reduced model without condition and bathrooms, before adding year built
-reduced_lm <- lm(price ~ area + bedrooms + Overall.Qual + kitchens, data = data)
+reduced_lm <- lm(
+  price ~ area + bedrooms + Overall.Qual + Kitchen.Qual + 
+          AbvGr.Bathrooms + House.Age.At.Sale + Central.Air,
+  data = data
+)
 r2_reduced <- glance(reduced_lm)$r.squared
 
-# Final model
-final_lm   <- lm(price ~ area + bedrooms + Overall.Qual + kitchens + Year.Built, data = data)
+final_lm <- lm(
+  price ~ Neighborhood + area + bedrooms + Overall.Qual + 
+          Kitchen.Qual + Total.Bathrooms + House.Age.At.Sale + 
+          Central.Air + Heating.QC + Foundation + Functional + 
+          Outdoor.Living.SF + Total.Bsmt.SF + BsmtFin.SF.1 + Bsmt.Qual + 
+          Is.Attached.Garage + Attchd.Garage.Area + Attchd.Garage.Finish,
+  data = data
+)
 final_coef <- tidy(final_lm)
 final_fit  <- glance(final_lm)
 coef_of    <- function(term_name) final_coef$estimate[final_coef$term == term_name]
 
 resid <- augment(final_lm, data = data)
-
-# Same model on log(price), as a check for the "fanning" residuals
-log_lm <- lm(log(price) ~ area + bedrooms + Overall.Qual + kitchens + Year.Built, data = data)
-r2_log <- glance(log_lm)$r.squared
 ```
 
 ## Introduction and research question
@@ -103,7 +148,13 @@ Buying a house is the largest purchase most people make, yet it is often hard to
 
 **How much do features of a house affect its sale price in Ames, Iowa?**
 
-More specifically, we wanted to know which characteristics of a house (its size, age, renovation history and quality) best explain its sale price, and by how much the price changes when one of these features changes while the others are held fixed. This matters because features move together: bigger houses tend to have more bedrooms and bathrooms.
+We want to know which characteristics of a house (size, age, renovation history, quality, etc.) best explain its sale price, and by how much the price changes when one of these features changes while the others are held fixed. This matters because features move together: bigger houses tend to have more bedrooms and bathrooms.
+
+**Objectives**
+
+- How well can we predict sale price on unseen houses?
+- Does location add much beyond the house's own features?
+- Does the effect of age and size differ by neighbourhood tier?
 
 ## Data
 
@@ -114,22 +165,28 @@ The key variables we investigated were:
 - **price**: the sale price of the house, in US dollars (our response variable);
 - **area**: the above-ground living area, in square feet;
 - **bedrooms** and **kitchens**: the number of bedrooms and kitchens above ground;
-- **bathrooms**: a variable we created as full bathrooms plus 0.5 × half bathrooms, since a half bathroom has only a toilet and sink, with no bath or shower;
+- **Total.Bathrooms**: a variable we created as full bathrooms plus 0.5 × half bathrooms, since a half bathroom has only a toilet and sink, with no bath or shower;
 - **Overall.Qual** and **Overall.Cond**: the overall quality of the materials and finish, and the overall condition of the house, each rated by the assessor from 1 to 10;
-- **Year.Built**, **Year.Remod.Add** and **Yr.Sold**: the year the house was built, last remodelled and sold. From these we created **If.Remodelled**, which is "Yes" when the remodel year differs from the build year.
+- **Year.Built**, **Year.Remod.Add** and **Yr.Sold**: the year the house was built, last remodelled and sold. From these we created **House.Age.At.Sale**(Yr.Sold - Year.Built) and **If.Remodelled**, which is "Yes" when Year.Remod.Add > Year.Built;
+- **Central.Air**, **Heating.QC** and **Foundation**: whether central air conditioning is installed, the heating system's quality and condition, and the foundation type, which together capture indoor climate control, moisture protection, and thermal insulation;
+**Kitchen.Qual** and **Functional**: the kitchen quality rating, and the home functionality rating;
+- **Neighborhood**: the physical location within Ames city limits;
+- **Outdoor.Living.SF**: a variable we created as Wood.Deck.SF + Open.Porch.SF to capture outdoor living space separately from indoor living area;
+- **Total.Bsmt.SF**, **BsmtFin.SF.1**, **BsmtFin.Type.1** and **Bsmt.Qual**: the total basement area, primary finished basement area and rating, and basement ceiling height rating;
+- **Is.Attached.Garage**, **Attchd.Garage.Area**, **Attchd.Garage.Cars** and **Attchd.Garage.Finish**: variables we created from **Garage.Type**, **Garage.Area**, **Garage.Cars** and **Garage.Finish** by isolating attached garages (Garage.Type == "Attchd") to capture direct indoor access and interior wall insulation while zeroing out detached garages.
 
 ## Methodology
 
 Our analysis had four steps.
 
-1. **Exploratory data analysis.** We summarised the distribution of price and plotted each candidate variable against price, using scatter plots for numerical variables and box plots for discrete ones, and computed correlations to see which features are linked to price, and in which direction.
-2. **Multiple linear regression.** We fitted one linear model using all candidate predictors together. Unlike the plots, a multiple regression estimates the effect of each feature on price *while holding the other features constant*, which is exactly what our question asks. Linear regression also suits our data: the response is numerical, most relationships in the plots looked roughly linear, and the coefficients are easy to interpret in dollars.
-3. **Variable selection.** We removed predictors that were not statistically significant at the 5% level (p-value above 0.05), giving a simpler model that is easier to explain. We then added year built, since the exploratory analysis showed a clear link between age and price.
-4. **Model checking.** We examined the residuals (the differences between real and predicted prices) to check whether the assumptions of linear regression are reasonable: that errors are centred on zero, have roughly constant spread, and show no clear pattern.
+1. **Exploratory data analysis.** We filtered for normal market transactions and handled structural missing values (treating missing basements or garages as zero capacity rather than missing data). We then engineered key functional metrics, including house age at sale, total bathrooms, combined outdoor living space, and isolated attached garage access.
+2. **Baseline and core main-house modelling** We began with a simple area-only baseline model, followed by fitting a core main-house regression incorporating spatial scale, overall material quality, age, and indoor climate and utility features (such as central air, heating quality, and foundation type).
+3. **Model refinement** We simplified the main-house model by removing predictors that were not statistically significant at the 5% level, and subsequently expanded our specification into three structural living modules—Main House, Basement, and Attached Garage—while controlling for neighborhood location.
+4. **Model checking** We examined the residuals to check whether the assumptions of linear regression are reasonably satisfied: that errors are centered on zero, have roughly constant spread, and show no clear systematic patterns.
 
 We used R² to measure how much of the variation in price the model explains, and the residual standard error as a measure of the typical size of a prediction error.
 
-## Findings
+## Exploration
 
 ### How are house prices distributed?
 
@@ -172,14 +229,60 @@ ggplot(data, aes(x = factor(Overall.Qual), y = price)) +
 
 Overall quality had the strongest relationship of all (r = `r round(cor_qual, 2)`). Figure 3 shows median prices rising steadily with each quality point, and rising faster at the top of the scale.
 
-Newer houses also tended to sell for more (r = `r round(cor_built, 2)` for year built), and bathrooms were positively linked to price (r = `r round(cor_bath, 2)`). Other features were weaker or surprising. The number of bedrooms had only a weak link to price (r = `r round(cor_bed, 2)`), and overall condition was slightly *negatively* correlated with price (r = `r round(cor_cond, 2)`). Remodelled houses had a lower median price (`r dollar(med_remod)`) than houses never remodelled (`r dollar(med_no_remod)`). This is likely because remodelled houses tend to be older, so the comparison mixes up remodelling with age. This showed that plots of one variable at a time are not enough.
+Older houses tended to sell for less (r = `r round(cor_age, 2)` for house age), and total bathrooms were positively linked to price (r = `r round(cor_bath, 2)`). Other features were weaker or surprising. The number of bedrooms had only a weak link to price (r = `r round(cor_bed, 2)`), and overall condition was slightly negatively correlated with price (r = `r round(cor_cond, 2)`). Remodelled houses had a lower median price (`r dollar(med_remod)`) than houses never remodelled (`r dollar(med_no_remod)`). This is likely because remodelled houses tend to be older, so the comparison mixes up remodelling with age. This showed that plots of one variable at a time are not enough.
+
+```{r price-age, fig.cap = "Figure 4: Sale price against house age at the time of sale, with a fitted linear regression line."}
+ggplot(data, aes(x = House.Age.At.Sale, y = price)) +
+  geom_point(colour = "darkgreen", alpha = 0.3) +
+  geom_smooth(method = "lm", se = TRUE, colour = "orange") +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "House price vs. house age",
+       x = "House age at sale (years)", y = "House price") +
+  theme_minimal()
+```
+
+Older houses generally sold for lower prices (r = `r round(cor_age, 2)`). Figure 4 uses a smooth curve to capture this trend, showing that while modern homes command a significant price premium, the depreciation curve flattens out for historical or well-maintained older properties.
+
+```{r price-basement, fig.cap = "Figure 5: Sale price against total basement area."}
+ggplot(data, aes(x = Total.Bsmt.SF, y = price)) +
+  geom_point(colour = "purple", alpha = 0.3) +
+  geom_smooth(method = "lm", se = TRUE, colour = "blue") +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "House price vs. basement area",
+       x = "Total basement area (sq ft)", y = "House price") +
+  theme_minimal()
+```
+
+Basement scale also exhibits a clear positive association with sale price (r = r round(cor_bsmt, 2)). As shown in Figure 5, homes with larger basements—especially finished lower levels—achieve substantially higher market valuations, validating the inclusion of our basement module.
+
+```{r price-neighborhood, fig.cap = "Figure 6: Sale price distribution across top residential neighborhoods."}
+data %>%
+  add_count(Neighborhood) %>%
+  filter(n >= 30) %>% # 只顯示樣本數較多的主要社區以保持圖表簡潔
+  ggplot(aes(x = reorder(Neighborhood, price, FUN = median), y = price)) +
+  geom_boxplot(fill = "coral", alpha = 0.6) +
+  coord_flip() +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(title = "House price distribution by neighborhood",
+       x = "Neighborhood", y = "House price") +
+  theme_minimal()
+```
+
+Location is a major determinant of real estate value. Figure 6 highlights the median price variations across major neighborhoods in Ames, confirming that geographic positioning introduces substantial baseline shifts that must be controlled in our regression model.
 
 ### Multiple regression model
 
-Our first model used area, bedrooms, overall quality, overall condition, kitchens and bathrooms. Two of these were not significant: overall condition (p = `r round(p_of_full("Overall.Cond"), 2)`) and bathrooms (p = `r round(p_of_full("bathrooms"), 2)`). Bathrooms is strongly linked to price on its own, but most of that link is already captured by area and quality, since bigger and better-built houses have more bathrooms. We dropped both, which gave an R² of `r round(r2_reduced, 3)`. Adding year built then raised R² to `r round(final_fit$r.squared, 3)`, so our final model is:
+Our first model explored core main-house and kitchen-bath features. Two of these were not significant at the 5% level: overall condition (p = `r round(p_of_main("Overall.Cond"), 2)`) and above-grade bathrooms (p = `r round(p_of_main("AbvGr.Bathrooms"), 2)`). While bathrooms are strongly linked to price on their own, much of that link is already captured by area and overall quality, since larger and better-built houses naturally feature more bathrooms. We simplified the model and subsequently expanded our specification into comprehensive structural modules—incorporating neighborhood locations, basement finish metrics, and attached garage specifications. Our final model is:
 
 $$
-\widehat{price} = \beta_0 + \beta_1\,area + \beta_2\,bedrooms + \beta_3\,quality + \beta_4\,kitchens + \beta_5\,year\ built
+\begin{aligned}
+\widehat{price} = \beta_0 &+ \beta_1\,area + \beta_2\,bedrooms + \beta_3\,Overall.Qual + \beta_4\,Kitchen.Qual \\
+&+ \beta_5\,Total.Bathrooms + \beta_6\,House.Age.At.Sale + \beta_7\,Central.Air \\
+&+ \beta_8\,Heating.QC + \beta_9\,Foundation + \beta_{10}\,Functional \\
+&+ \beta_{11}\,Outdoor.Living.SF + \beta_{12}\,Total.Bsmt.SF + \beta_{13}\,BsmtFin.SF.1 \\
+&+ \beta_{14}\,Bsmt.Qual + \beta_{15}\,Is.Attached.Garage + \beta_{16}\,Attchd.Garage.Area \\
+&+ \beta_{17}\,Attchd.Garage.Finish + \sum \gamma_i\,\text{Neighborhood}_i
+\end{aligned}
 $$
 
 ```{r final-model-table}
@@ -243,12 +346,11 @@ Quality and size most strongly drive house prices in Ames, with age a weaker but
 
 ### Assumptions and limitations
 
-- **Linearity and constant variance.** We assumed each feature has a straight-line effect on price. The widening residuals for expensive houses suggest this is only approximately true. A quick check fitting the same model to log(price) raised R² to about `r round(r2_log, 2)`, suggesting a log scale may suit the data better.
+- **Linearity and constant variance.** We assumed each feature has a straight-line effect on price. The widening residuals for expensive houses suggest this is only approximately true, indicating that larger or more expensive homes exhibit greater price variability.
 - **Correlated predictors.** Area and bedrooms are correlated (r = `r round(cor_area_bed, 2)`), so their separate effects are harder to estimate precisely and should be read as "holding the other fixed", not as the effect of building an extra room.
-- **Missing variables.** We did not include location (neighbourhood), lot size or garage size. Location is well known to matter for house prices and probably explains much of the remaining variation.
-- **Subjective ratings.** Overall quality and condition are judgements made by an assessor, not measurements, and may be applied inconsistently.
-- **Generalisability.** The data covers one small Midwestern college town from 2006 to 2010, a period that includes the 2008 financial crisis. The dollar values are not adjusted for inflation and should not be applied to other cities or to today's market.
-- **Association, not causation.** This is observational data, so the model shows associations. For example, it does not prove that adding a kitchen would lower a house's value.
+- **Subjective ratings** Overall quality and condition are judgements made by an assessor, not objective physical measurements, and may be applied inconsistently across properties.
+- **Generalisability** The data covers one small Midwestern college town from 2006 to 2010, a period that includes the 2008 financial crisis. The dollar values are not adjusted for inflation and should not be applied to other cities or to today's market.
+- **Association, not causation** This is observational data, so the model shows associations rather than causal mechanisms. For example, coefficients reflect market premiums associated with certain features rather than the direct cost or causal impact of a renovation.
 
 ### Future work
 
@@ -260,7 +362,7 @@ The data contains no names, but real sales could in principle be matched to publ
 
 ## Conclusion
 
-House prices in Ames are best explained by a house's quality and size, followed by its age. Our final model, using area, bedrooms, overall quality, kitchens and year built, explains about `r round(100 * final_fit$r.squared)`% of the variation in sale prices with a typical error of around `r dollar(round(final_fit$sigma, -3))`. It works best for typical houses and is least reliable for the most expensive ones.
+House prices in Ames are best explained by a combination of physical scale, material quality, neighborhood location, and functional amenities like basements and attached garages. Our final model, which incorporates living area, overall quality, kitchen quality, total bathrooms, house age, heating and climate control, basement features, and attached garage specifications while controlling for neighborhood location, explains about `r round(100 * final_fit$r.squared)`% of the variation in sale prices with a typical residual standard error of around r dollar(round(final_fit$sigma, -3)). The model performs best for typical residential properties and exhibits larger prediction errors for the most expensive homes.
 
 ## GitHub repository
 
