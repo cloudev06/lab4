@@ -339,7 +339,7 @@ The final model has `r n_terms` coefficients, including neighbourhood indicators
 
 Because the model already controls for area, the bedrooms coefficient compares houses of the same size. More bedrooms then means smaller rooms, so the effect can be negative even though bedrooms and price are positively correlated on their own.
 
-We also created a car-count variable for attached garages but did not include it. Car count and garage area measure much the same capacity (r = `r round(cor_cars_area, 2)`), so including both would mostly repeat information. Adding car count to the final model changes adjusted R² by only `r round(cars_fit$adj.r.squared - final_fit$adj.r.squared, 3)`.
+We also created a car-count variable for attached garages but did not include it. Car count and garage area measures much the same capacity (r = `r round(cor_cars_area, 2)`), so including both would mostly repeat information. Adding car count to the final model changes adjusted R² by only `r round(cars_fit$adj.r.squared - final_fit$adj.r.squared, 3)`.
 
 The model explains about **`r round(100 * final_fit$r.squared)`%** of the variation in price (R² = `r round(final_fit$r.squared, 3)`, adjusted R² = `r round(final_fit$adj.r.squared, 3)`). Its residual standard error is about **`r dollar(round(final_fit$sigma, -1))`**, which is the typical size of a prediction error.
 
