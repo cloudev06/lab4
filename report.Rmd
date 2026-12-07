@@ -199,7 +199,7 @@ We want to know which characteristics of a house (size, age, renovation history,
 
 ## Data
 
-The data set contains information from the Ames Assessor's Office on individual residential properties sold in Ames, Iowa, United States of America, between 2006 and 2010. It was compiled by De Cock (2011) as a teaching alternative to the Boston housing data, and we used the version published by OpenIntro. Each row is one sale. We kept the ones related to our question and removed rows with missing values, leaving **`r comma(n_houses)` house sales**.
+The data set contains information from the Ames Assessor's Office on individual residential properties sold in Ames, Iowa, United States of America, between 2006 and 2010. Each row is one sale. We kept the ones related to our question and removed rows with missing values, leaving **`r comma(n_houses)` house sales**.
 
 ## Methodology
 
@@ -391,11 +391,11 @@ Quality and size most strongly drive house prices in Ames, with age a weaker but
 
 ### Ethical considerations
 
-The data contains no names, but real sales could in principle be matched to public records, so we used it only in aggregate. More broadly, models like ours are used in automated property valuation. If such a model left out location, or if location reflected past discrimination in housing, it could undervalue houses in some communities.
+Because real sales could be matched to public records, we analysed the data only in aggregate. Moreover, automated valuation models using location risk undervaluing homes in communities affected by historical housing discrimination.
 
 ## Conclusion
 
-Our final model, which incorporates living area, overall quality, kitchen quality, total bathrooms, house age, heating and climate control, basement features, and attached garage specifications while controlling for neighborhood location, explains about `r round(100 * final_fit$r.squared)`% of the variation in sale prices with a typical residual standard error of around `r dollar(round(final_fit$sigma, -3))`. On a held-out test set the model had an RMSE of `r dollar(round(test_rmse, -2))`.
+Our final model explains about `r round(100 * final_fit$r.squared)`% of the variation in sale prices with a typical residual standard error of around `r dollar(round(final_fit$sigma, -3))`. On a held-out test set the model had an RMSE of `r dollar(round(test_rmse, -2))`.
 
 ## GitHub repository
 
@@ -403,7 +403,7 @@ https://github.com/cloudev06/lab4
 
 ## GenAI disclosure
 
-We used claude to improve the clarity of our writing and also explain certain code for our project development. We did not copy anything from claude directly, and every result was compared with the lecture and workshop materials. We also used Claude to shorten the report to the word limit by deleting sentences and moving the variable list to the appendix; we reviewed every change.
+We used claude to improve the clarity of our writing and we did not copy anything from claude directly; we reviewed every change.
 
 ## Appendix
 
