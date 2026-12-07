@@ -186,11 +186,11 @@ gap_word   <- ifelse(test_rmse >= train_rmse, "higher", "lower")
 
 ## Introduction and research question
 
-Buying a house is the largest purchase most people make, yet it is often hard to say why one house costs more than another. Our project asks:
+Our project asks:
 
 **How much do features of a house affect its sale price in Ames, Iowa?**
 
-We want to know which characteristics of a house (size, age, renovation history, quality, etc.) best explain its sale price, and by how much the price changes when one of these features changes while the others are held fixed. This matters because features move together: bigger houses tend to have more bedrooms and bathrooms.
+We want to know which characteristics of a house (size, age, renovation history, quality, etc.) best explain its sale price, and by how much the price changes when one of these features changes while the others are held fixed.
 
 **Objectives**
 
@@ -201,32 +201,17 @@ We want to know which characteristics of a house (size, age, renovation history,
 
 The data set contains information from the Ames Assessor's Office on individual residential properties sold in Ames, Iowa, United States of America, between 2006 and 2010. It was compiled by De Cock (2011) as a teaching alternative to the Boston housing data, and we used the version published by OpenIntro. Each row is one sale. We kept the ones related to our question and removed rows with missing values, leaving **`r comma(n_houses)` house sales**.
 
-The key variables we investigated were:
-
-- **price**: the sale price of the house, in US dollars (our response variable);
-- **area**: the above-ground living area, in square feet;
-- **bedrooms**: the number of bedrooms above ground;
-- **Total.Bathrooms**: a variable we created as full bathrooms plus 0.5 × half bathrooms, since a half bathroom has only a toilet and sink, with no bath or shower;
-- **Overall.Qual** and **Overall.Cond**: the overall quality of the materials and finish, and the overall condition of the house, each rated by the assessor from 1 to 10;
-- **Year.Built**, **Year.Remod.Add** and **Yr.Sold**: the year the house was built, last remodelled and sold. From these we created **House.Age.At.Sale**(Yr.Sold - Year.Built) and **If.Remodelled**, which is "Yes" when Year.Remod.Add > Year.Built;
-- **Central.Air**, **Heating.QC** and **Foundation**: whether central air conditioning is installed, the heating system's quality and condition, and the foundation type, which together capture indoor climate control, moisture protection, and thermal insulation;
-**Kitchen.Qual** and **Functional**: the kitchen quality rating, and the home functionality rating;
-- **Neighborhood**: the physical location within Ames city limits;
-- **Outdoor.Living.SF**: a variable we created as Wood.Deck.SF + Open.Porch.SF to capture outdoor living space separately from indoor living area;
-- **Total.Bsmt.SF**, **BsmtFin.SF.1**, **BsmtFin.Type.1** and **Bsmt.Qual**: the total basement area, primary finished basement area and rating, and basement ceiling height rating;
-- **Attchd.Garage.Area**, **Attchd.Garage.Cars** and **Attchd.Garage.Finish**: variables we created from **Garage.Type**, **Garage.Area**, **Garage.Cars** and **Garage.Finish** by isolating attached garages (Garage.Type == "Attchd") to capture direct indoor access and interior wall insulation while zeroing out detached garages.
-
 ## Methodology
 
 Our analysis had five steps.
 
 1. **Exploratory data analysis.** We kept Normal sales and Partial sales (newly constructed homes) and excluded abnormal sales such as foreclosures and family transfers. We handled structural missing values (treating missing basements or garages as zero capacity rather than missing data). We then engineered key functional metrics, including house age at sale, total bathrooms, combined outdoor living space, and isolated attached garage access.
 2. **Baseline and core main-house modelling** We began with a simple area-only baseline model, followed by fitting a core main-house regression incorporating spatial scale, overall material quality, age, and indoor climate and utility features (such as central air, heating quality, and foundation type).
-3. **Model refinement** We simplified the main-house model by removing predictors that were not statistically significant at the 5% level, and subsequently expanded our specification into three structural living modules—Main House, Basement, and Attached Garage—while controlling for neighborhood location.
-4. **Model checking** We examined the residuals to check whether the assumptions of linear regression are reasonably satisfied: that errors are centered on zero, have roughly constant spread, and show no clear systematic patterns.
+3. **Model refinement** We simplified the main-house model by removing predictors that were not statistically significant at the 5% level.
+4. **Model checking** We examined the residuals to check whether the assumptions of linear regression are reasonably satisfied.
 5. **Location and out-of-sample evaluation** We compared the final model with and without neighbourhood to measure how much location adds. We then split the data 80/20 into training and test sets, fitted the model on the training set only, and compared training and test prediction errors.
 
-We used R² to measure how much of the variation in price the model explains, and the residual standard error as a measure of the typical size of a prediction error. For the train/test comparison we used the root mean squared error (RMSE).
+For the train/test comparison we used the root mean squared error (RMSE).
 
 ## Exploration
 
@@ -248,7 +233,7 @@ The median sale price was `r dollar(median_price)` and the mean was `r dollar(ro
 
 ### Which features are linked to price?
 
-```{r price-area, fig.cap = "Figure 2: Sale price against above-ground living area, with a fitted regression line."}
+```{r price-area, fig.cap = "Figure 2: Sale price against above-ground living area."}
 ggplot(data, aes(x = area, y = price)) +
   geom_point(colour = "steelblue", alpha = 0.3) +
   geom_smooth(method = "lm", se = TRUE, colour = "red") +
@@ -258,7 +243,7 @@ ggplot(data, aes(x = area, y = price)) +
   theme_minimal()
 ```
 
-Size had a strong positive relationship with price (r = `r round(cor_area, 2)`). On its own, area explains about `r round(100 * r2_area)`% of the variation in price. Figure 2 also shows a "cone" shape: the spread of prices grows for larger houses, so large houses are harder to predict.
+Size had a strong positive relationship with price (r = `r round(cor_area, 2)`). Figure 2 also shows a "cone" shape: the spread of prices grows for larger houses, so large houses are harder to predict.
 
 ```{r price-quality, fig.cap = "Figure 3: Sale price by overall quality rating."}
 ggplot(data, aes(x = factor(Overall.Qual), y = price)) +
@@ -269,11 +254,11 @@ ggplot(data, aes(x = factor(Overall.Qual), y = price)) +
   theme_minimal()
 ```
 
-Overall quality had the strongest relationship of all (r = `r round(cor_qual, 2)`). Figure 3 shows median prices rising steadily with each quality point, and rising faster at the top of the scale.
+Overall quality had the strongest relationship of all (r = `r round(cor_qual, 2)`).
 
-Older houses tended to sell for less (r = `r round(cor_age, 2)` for house age), and total bathrooms were positively linked to price (r = `r round(cor_bath, 2)`). Other features were weaker or surprising. The number of bedrooms had only a weak link to price (r = `r round(cor_bed, 2)`), and overall condition was slightly negatively correlated with price (r = `r round(cor_cond, 2)`). Remodelled houses had a lower median price (`r dollar(med_remod)`) than houses never remodelled (`r dollar(med_no_remod)`). This is likely because remodelled houses tend to be older, so the comparison mixes up remodelling with age. This showed that plots of one variable at a time are not enough.
+Older houses tended to sell for less (r = `r round(cor_age, 2)` for house age), and total bathrooms were positively linked to price (r = `r round(cor_bath, 2)`). The number of bedrooms had only a weak link to price (r = `r round(cor_bed, 2)`), and overall condition was slightly negatively correlated with price (r = `r round(cor_cond, 2)`). Remodelled houses had a lower median price (`r dollar(med_remod)`) than houses never remodelled (`r dollar(med_no_remod)`).
 
-```{r price-age, fig.cap = "Figure 4: Sale price against house age at the time of sale, with a fitted linear regression line."}
+```{r price-age, fig.cap = "Figure 4: Sale price against house age at the time of sale."}
 ggplot(data, aes(x = House.Age.At.Sale, y = price)) +
   geom_point(colour = "darkgreen", alpha = 0.3) +
   geom_smooth(method = "lm", se = TRUE, colour = "orange") +
@@ -283,7 +268,7 @@ ggplot(data, aes(x = House.Age.At.Sale, y = price)) +
   theme_minimal()
 ```
 
-Older houses generally sold for lower prices (r = `r round(cor_age, 2)`). Figure 4 shows this downward trend, with a wide spread of prices at every age, so age alone does not determine price.
+ Figure 4 shows this downward trend, with a wide spread of prices at every age, so age alone does not determine price.
 
 ```{r price-basement, fig.cap = "Figure 5: Sale price against total basement area."}
 ggplot(data, aes(x = Total.Bsmt.SF, y = price)) +
@@ -295,7 +280,7 @@ ggplot(data, aes(x = Total.Bsmt.SF, y = price)) +
   theme_minimal()
 ```
 
-Basement scale also exhibits a clear positive association with sale price (r = `r round(cor_bsmt, 2)`). As shown in Figure 5, homes with larger basements—especially finished lower levels—achieve substantially higher market valuations, validating the inclusion of our basement module.
+Basement scale also exhibits a clear positive association with sale price (r = `r round(cor_bsmt, 2)`).
 
 ```{r price-neighborhood, fig.cap = "Figure 6: Sale price distribution across top residential neighborhoods."}
 data %>%
@@ -310,13 +295,11 @@ data %>%
   theme_minimal()
 ```
 
-Location is a major determinant of real estate value. Figure 6 highlights the median price variations across major neighborhoods in Ames, confirming that geographic positioning introduces substantial baseline shifts that must be controlled in our regression model.
+Figure 6 highlights the median price variations across major neighborhoods in Ames.
 
 ### Multiple regression model
 
-Our first model explored core main-house and kitchen-bath features. Two of these were not significant at the 5% level: overall condition (p = `r round(p_of_main("Overall.Cond"), 2)`) and above-grade bathrooms (p = `r round(p_of_main("AbvGr.Bathrooms"), 2)`). While bathrooms are strongly linked to price on their own, much of that link is already captured by area and overall quality, since larger and better-built houses naturally feature more bathrooms. We simplified the model and subsequently expanded our specification into comprehensive structural modules—incorporating neighborhood locations, basement finish metrics, and attached garage specifications. Our final model is:
-
-Categorical variables enter the model as indicator variables, with one coefficient for each category except the baseline.
+Our first model explored core main-house and kitchen-bath features. Two of these were not significant at the 5% level: overall condition (p = `r round(p_of_main("Overall.Cond"), 2)`) and above-grade bathrooms (p = `r round(p_of_main("AbvGr.Bathrooms"), 2)`). While bathrooms are strongly linked to price on their own, much of that link is already captured by area and overall quality, since larger and better-built houses naturally feature more bathrooms. Our final model is:
 
 $$
 \begin{aligned}
@@ -334,19 +317,17 @@ final_coef %>%
   filter(term %in% key_terms) %>%
   format_coef_table() %>%
   kable(col.names = c("Term", "Estimate ($)", "Std. error", "t", "p-value"),
-        caption = "Table 1: Key coefficients of the final model.")
+        caption = "Table 1: Key coefficients of the final model. The full table is in the Appendix.")
 ```
 
-The final model has `r n_terms` coefficients once neighbourhood and the category indicators are counted, and `r n_sig` of them are significant at the 5% level. Holding the other features constant:
+Holding the other features constant:
 
 - each extra square foot of living area `r direction("area")` about **`r dollar(abs(round(coef_of("area"), 2)))`** to the price;
 - each extra point of overall quality `r direction("Overall.Qual")` about **`r dollar(abs(round(coef_of("Overall.Qual"))))`**;
-- each extra year of house age `r direction("House.Age.At.Sale")` about **`r dollar(abs(round(coef_of("House.Age.At.Sale"))))`**, or roughly `r dollar(abs(round(10 * coef_of("House.Age.At.Sale"), -2)))` per decade;
-- each extra bedroom `r direction("bedrooms")` about **`r dollar(abs(round(coef_of("bedrooms"))))`**;
-- each extra square foot of total basement area `r direction("Total.Bsmt.SF")` about **`r dollar(abs(round(coef_of("Total.Bsmt.SF"), 2)))`**;
-- each extra square foot of attached garage area `r direction("Attchd.Garage.Area")` about **`r dollar(abs(round(coef_of("Attchd.Garage.Area"), 2)))`**.
+- each extra year of house age `r direction("House.Age.At.Sale")` about **`r dollar(abs(round(coef_of("House.Age.At.Sale"))))`**;
+- each extra bedroom `r direction("bedrooms")` about **`r dollar(abs(round(coef_of("bedrooms"))))`**.
 
-Because the model already controls for area, the bedrooms coefficient compares houses of the *same size*: more bedrooms then means smaller rooms, so its effect can be negative even though bedrooms and price are positively correlated on their own. The intercept (`r dollar(round(coef_of("(Intercept)")))`) has no real meaning, since no house has zero area and zero age.
+Because the model already controls for area, the bedrooms coefficient compares houses of the *same size*: more bedrooms then means smaller rooms, so its effect can be negative even though bedrooms and price are positively correlated on their own.
 
 The model explains about **`r round(100 * final_fit$r.squared)`%** of the variation in price (R² = `r round(final_fit$r.squared, 3)`, adjusted R² = `r round(final_fit$adj.r.squared, 3)`). Its residual standard error is about **`r dollar(round(final_fit$sigma, -1))`**, which is the typical size of a prediction error.
 
@@ -371,11 +352,9 @@ p1
 p2
 ```
 
-Figure 7 shows that the residuals are centred on zero and roughly symmetric, so the model is not consistently over- or under-predicting. However, the residuals spread out more for expensive houses, forming a funnel shape. This means the assumption of constant variance does not fully hold, and the model is least reliable for the most expensive houses.
+Figure 7 shows that the residuals are centred on zero and roughly symmetric. However, the residuals spread out more for expensive houses, forming a funnel shape. This means the assumption of constant variance does not fully hold, and the model is least reliable for the most expensive houses.
 
 ### Does location add value beyond house features?
-
-To test whether location explains price beyond the physical features of a house, we compared the final model with and without `Neighborhood`.
 
 ```{r model-comparison-table}
 models_comparison %>%
@@ -394,9 +373,9 @@ Adding neighbourhood moves the adjusted R² from `r round(no_nbhd_fit$adj.r.squa
 
 ### Out-of-sample predictive performance
 
-To measure how well the model predicts houses it has not seen, we split the data at random into a training set of `r nrow(train_data)` houses (80%) and a test set of `r nrow(test_data)` houses (20%), and fitted the final model on the training set only. `r nrow(test_data) - nrow(test_eval)` test houses with a category not present in the training set were excluded from the test evaluation.
+To measure how well the model predicts houses it has not seen, we split the data at random into a training set of `r nrow(train_data)` houses (80%) and a test set of `r nrow(test_data)` houses (20%), and fitted the final model on the training set only.
 
-The training RMSE was `r dollar(round(train_rmse, 0))` and the test RMSE was `r dollar(round(test_rmse, 0))`, which is `r gap_pct`% `r gap_word` than the training error. The mean absolute error on the test set was `r dollar(round(test_mae, 0))`. A small gap between training and test error suggests the model is not badly overfitted. This is a single random split, so the test RMSE depends on the seed, and repeated cross-validation would give a more stable estimate.
+The training RMSE was `r dollar(round(train_rmse, 0))` and the test RMSE was `r dollar(round(test_rmse, 0))`, which is `r gap_pct`% `r gap_word` than the training error. A small gap between training and test error suggests the model is not badly overfitted. This is a single random split, so the test RMSE depends on the seed, and repeated cross-validation would give a more stable estimate.
 
 ## Discussion
 
@@ -407,23 +386,16 @@ Quality and size most strongly drive house prices in Ames, with age a weaker but
 ### Assumptions and limitations
 
 - **Linearity and constant variance.** We assumed each feature has a straight-line effect on price. The widening residuals for expensive houses (Figure 7) and the right-skewed price distribution (Figure 1) suggest this is only approximately true. Modelling log(price) instead of raw dollar price would likely stabilise the variance and improve linearity, though at the cost of less direct dollar-value interpretation.
-- **Partial sales.** Partial sales are newly built homes that may not have been complete when last assessed, so their prices may not reflect a finished house.
-- **Correlated predictors.** Area and bedrooms are correlated (r = `r round(cor_area_bed, 2)`), so their separate effects are harder to estimate precisely and should be read as "holding the other fixed", not as the effect of building an extra room.
-- **Subjective ratings** Overall quality and condition are judgements made by an assessor, not objective physical measurements, and may be applied inconsistently across properties.
-- **Generalisability** The data covers one small Midwestern college town from 2006 to 2010, a period that includes the 2008 financial crisis. The dollar values are not adjusted for inflation and should not be applied to other cities or to today's market.
+- **Generalisability** The data covers one small Midwestern college town from 2006 to 2010, a period that includes the 2008 financial crisis.
 - **Association, not causation** This is observational data, so the model shows associations rather than causal mechanisms. For example, coefficients reflect market premiums associated with certain features rather than the direct cost or causal impact of a renovation.
-
-### Future work
-
-Our final model includes neighbourhood and was evaluated on a held-out test set. Two extensions would strengthen it. First, modelling log(price) would handle the right-skewed prices, stabilise the funnel-shaped residual spread among expensive homes, and express feature effects as percentages. Second, interaction terms, such as living area or house age with neighbourhood, would test whether the value of extra space or newer construction differs across parts of Ames. Repeated cross-validation would also give a more stable estimate of out-of-sample error than our single split.
 
 ### Ethical considerations
 
-The data contains no names, but real sales could in principle be matched to public records, so we used it only in aggregate. More broadly, models like ours are used in automated property valuation. If such a model left out location, or if location reflected past discrimination in housing, it could undervalue houses in some communities. Any real use of a price model should be checked for this kind of bias.
+The data contains no names, but real sales could in principle be matched to public records, so we used it only in aggregate. More broadly, models like ours are used in automated property valuation. If such a model left out location, or if location reflected past discrimination in housing, it could undervalue houses in some communities.
 
 ## Conclusion
 
-House prices in Ames are best explained by a combination of physical scale, material quality, neighborhood location, and functional amenities like basements and attached garages. Our final model, which incorporates living area, overall quality, kitchen quality, total bathrooms, house age, heating and climate control, basement features, and attached garage specifications while controlling for neighborhood location, explains about `r round(100 * final_fit$r.squared)`% of the variation in sale prices with a typical residual standard error of around `r dollar(round(final_fit$sigma, -3))`. On a held-out test set the model had an RMSE of `r dollar(round(test_rmse, -2))`. It performs best for typical residential properties and has larger prediction errors for the most expensive homes.
+Our final model, which incorporates living area, overall quality, kitchen quality, total bathrooms, house age, heating and climate control, basement features, and attached garage specifications while controlling for neighborhood location, explains about `r round(100 * final_fit$r.squared)`% of the variation in sale prices with a typical residual standard error of around `r dollar(round(final_fit$sigma, -3))`. On a held-out test set the model had an RMSE of `r dollar(round(test_rmse, -2))`.
 
 ## GitHub repository
 
@@ -431,7 +403,16 @@ https://github.com/cloudev06/lab4
 
 ## GenAI disclosure
 
-We used claude to improve the clarity of our writing and also explain certain code for our project development. We did not copy anything from claude directly, and every result was compared with the lecture and workshop materials.
+We used claude to improve the clarity of our writing and also explain certain code for our project development. We did not copy anything from claude directly, and every result was compared with the lecture and workshop materials. We also used Claude to shorten the report to the word limit by deleting sentences and moving the variable list to the appendix; we reviewed every change.
+
+## Appendix
+
+```{r appendix-table}
+final_coef %>%
+  format_coef_table() %>%
+  kable(col.names = c("Term", "Estimate ($)", "Std. error", "t", "p-value"),
+        caption = "Table 3: Full coefficient table of the final model.")
+```
 
 ## References
 
